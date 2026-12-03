@@ -1,6 +1,6 @@
 # Dashboard de cocina (P20 Lite)
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con cuadros del Art Institute of Chicago que aparece a los 2 minutos sin uso. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
 
 ## Archivos
 
@@ -57,11 +57,11 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `ALARM` | Texto de la alarma a mostrar, por ejemplo `'07:00'` | vacío (oculto) |
 | `APPS` | Links que abren cada app | ver abajo |
 
-El tema (oscuro, claro o automático) se elige con el botón de arriba a la derecha y el teléfono lo recuerda.
+Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, claro o automático) y de qué museos salen las imágenes del standby. El teléfono recuerda lo que elijas.
 
 ## Cómo se comporta
 
-- **Standby:** a los 2 minutos sin tocar aparece un cuadro a pantalla completa con hora, fecha y clima. Tocás y vuelve el dashboard.
+- **Standby:** a los 2 minutos sin tocar (o con el botón de standby) aparece un cuadro a pantalla completa con hora, fecha y clima. Tocás y vuelve el dashboard.
 - **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
 - **Tema automático:** claro entre la salida y la puesta del sol en Heerlen, oscuro el resto.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
@@ -77,5 +77,5 @@ El tema (oscuro, claro o automático) se elige con el botón de arriba a la dere
 ## Fuentes de datos
 
 - Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
-- Cuadros: [Art Institute of Chicago API](https://api.artic.edu/docs/) (obras en dominio público)
+- Cuadros (solo obras en dominio público, sin key): [Art Institute of Chicago](https://api.artic.edu/docs/), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/), [The Met](https://metmuseum.github.io/) y [SMK, Galería Nacional de Dinamarca](https://open.smk.dk/)
 - Noticias: RSS de CiberCuba, 14ymedio y Diario de Cuba vía `worker.js`
