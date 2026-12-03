@@ -38,6 +38,16 @@
   #layout-light .app { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
   #layout-light .app .ic { width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
 
+  /* ---------- Slider de noticias ---------- */
+  .news-clip { position: relative; overflow: hidden; touch-action: pan-y; cursor: pointer; min-width: 0; }
+  .news-slide { display: flex; flex-direction: column; will-change: transform; }
+  .news-slide.anim { transition: transform 0.28s ease, opacity 0.28s ease; }
+  .news-dots { display: flex; align-items: center; gap: 4px; padding-top: 3px; }
+  .news-dots i { display: block; width: 5px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.28; transition: width 0.2s ease, opacity 0.2s ease; }
+  .news-dots i.on { width: 14px; opacity: 1; }
+  #layout-dark .news-dots { color: #EDEFF2; }
+  #layout-light .news-dots { color: #111; }
+
   .rain { display: flex; align-items: flex-end; }
   .rain i { flex: 1 1 0; display: block; }
 
@@ -104,11 +114,14 @@
           </div>
         </div>
         <div class="rule-h"></div>
-        <a data-news="link" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 4px">
-          <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
-          <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 2">Cargando noticias…</div>
-          <div data-k="newsSummary" class="clamp muted" style="font-size: 13px; line-height: 1.45; -webkit-line-clamp: 3"></div>
-        </a>
+        <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir">
+          <div class="news-slide" style="gap: 4px">
+            <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
+            <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 2">Cargando noticias…</div>
+            <div data-k="newsSummary" class="clamp muted" style="font-size: 13px; line-height: 1.45; -webkit-line-clamp: 3"></div>
+          </div>
+          <div class="news-dots" data-news="dots"></div>
+        </div>
       </div>
     </div>
     <div style="flex: 0 0 auto; border-top: 1px solid rgba(237, 239, 242, 0.12); padding-top: 10px; display: flex; justify-content: space-between; align-items: center">
@@ -148,11 +161,14 @@
         <div class="rain" data-rain="light" style="gap: 3px; height: 44px"></div>
         <div class="muted" style="display: flex; justify-content: space-between; font-size: 11px"><span data-k="rainShort">ahora</span><span>+2 h</span></div>
       </div>
-      <a data-news="link" target="_blank" rel="noopener" style="padding: 4px 0 0 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0">
-        <div class="label"><span class="accent">CUBA</span> · <span data-k="newsSourceUpper">NOTICIAS</span><span data-k="newsAgoUpper"></span></div>
-        <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2">Cargando noticias…</div>
-        <div data-k="newsSummary" class="clamp" style="font-size: 13px; line-height: 1.4; color: #3A3A37; -webkit-line-clamp: 3"></div>
-      </a>
+      <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="padding: 4px 0 0 16px">
+        <div class="news-slide" style="gap: 3px">
+          <div class="label"><span class="accent">CUBA</span> · <span data-k="newsSourceUpper">NOTICIAS</span><span data-k="newsAgoUpper"></span></div>
+          <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2">Cargando noticias…</div>
+          <div data-k="newsSummary" class="clamp" style="font-size: 13px; line-height: 1.4; color: #3A3A37; -webkit-line-clamp: 2"></div>
+        </div>
+        <div class="news-dots" data-news="dots"></div>
+      </div>
     </div>
     <div style="height: 1px; flex: 0 0 auto; background: #111"></div>
     <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 28px">
@@ -411,9 +427,76 @@ function renderNews() {
   setK('newsSource', it.source); setK('newsSourceUpper', (it.source || '').toUpperCase());
   setK('newsAgo', a ? ` · ${a}` : ''); setK('newsAgoUpper', a ? ` · ${a.toUpperCase()}` : '');
   setK('newsTitle', it.title || ''); setK('newsSummary', it.summary || '');
-  $$('[data-news="link"]').forEach(el => { if (it.link) el.href = it.link; else el.removeAttribute('href'); });
+  const cur = state.newsIdx % n.length;
+  const dots = Array.from({ length: Math.min(n.length, 24) }, (_, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('');
+  $$('[data-news="dots"]').forEach(el => { el.innerHTML = dots; });
 }
-setInterval(() => { if (state.news.length) { state.newsIdx++; renderNews(); } }, CONFIG.NEWS_ROTATE_SECONDS * 1000);
+
+/* Slider: deslizar para cambiar de noticia, tocar para abrirla */
+let newsTimer = null, newsBusy = false;
+function scheduleNews() {
+  clearInterval(newsTimer);
+  newsTimer = setInterval(() => goNews(1), CONFIG.NEWS_ROTATE_SECONDS * 1000);
+}
+function goNews(dir) {
+  const n = state.news.length;
+  if (!n || newsBusy) return;
+  newsBusy = true;
+  const slides = $$('[data-news="box"] .news-slide');
+  slides.forEach(sl => { sl.classList.add('anim'); sl.style.transform = `translateX(${-dir * 100}%)`; sl.style.opacity = '0'; });
+  setTimeout(() => {
+    state.newsIdx = ((state.newsIdx + dir) % n + n) % n;
+    renderNews();
+    slides.forEach(sl => { sl.classList.remove('anim'); sl.style.transform = `translateX(${dir * 100}%)`; });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      slides.forEach(sl => { sl.classList.add('anim'); sl.style.transform = ''; sl.style.opacity = '1'; });
+      setTimeout(() => { newsBusy = false; }, 300);
+    }));
+  }, 280);
+}
+function openNews() {
+  const n = state.news; if (!n.length) return;
+  const it = n[state.newsIdx % n.length];
+  if (it && it.link) window.open(it.link, '_blank', 'noopener');
+}
+$$('[data-news="box"]').forEach(box => {
+  const slide = box.querySelector('.news-slide');
+  let x0 = null, y0 = 0, dx = 0, dragging = false, pid = null;
+  const scale = () => stage.getBoundingClientRect().width / 760 || 1;
+  box.addEventListener('pointerdown', e => {
+    x0 = e.clientX; y0 = e.clientY; dx = 0; dragging = false; pid = e.pointerId;
+    slide.classList.remove('anim');
+  });
+  box.addEventListener('pointermove', e => {
+    if (x0 === null || e.pointerId !== pid || newsBusy) return;
+    const s = scale();
+    dx = (e.clientX - x0) / s;
+    const dy = (e.clientY - y0) / s;
+    if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      dragging = true;
+      try { box.setPointerCapture(pid); } catch (err) {}
+    }
+    if (dragging) {
+      slide.style.transform = `translateX(${dx}px)`;
+      slide.style.opacity = String(1 - Math.min(Math.abs(dx) / 260, 0.6));
+    }
+  });
+  const end = e => {
+    if (x0 === null) return;
+    const wasDrag = dragging;
+    x0 = null; dragging = false;
+    if (wasDrag) {
+      if (Math.abs(dx) > 50) goNews(dx < 0 ? 1 : -1);
+      else { slide.classList.add('anim'); slide.style.transform = ''; slide.style.opacity = '1'; }
+      scheduleNews();
+    } else if (e.type === 'pointerup') {
+      openNews();
+    }
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+});
+scheduleNews();
 
 /* ---------- Tema: oscuro / claro / automático ---------- */
 let themePref = store.get('theme', 'dark');
