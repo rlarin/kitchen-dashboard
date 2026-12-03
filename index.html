@@ -586,7 +586,7 @@ $$('[data-app]').forEach(a => { a.href = APP_LINKS[a.dataset.app] || '#'; });
 /* ---------- Standby: fotos panorámicas de Bing y cuadros de museos (dominio público) ---------- */
 let idleTimer = null, artTimer = null, standbyOn = false;
 const art = { pool: [], loading: false, metIds: null, bing: null };
-let icloud = store.get('icloud', {});   // { token, name, count }: el link del álbum vive solo en este teléfono (el repo es público)
+let icloud = store.get('icloud', {});   // { token, kind, name, count }: el link del álbum vive solo en este teléfono (el repo es público)
 function isNight() {
   const h = new Date().getHours();
   return CONFIG.NIGHT_START_HOUR > CONFIG.NIGHT_END_HOUR
@@ -599,8 +599,20 @@ const isLandscape = (w, h) => w && h && w >= h * 1.15;
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const monthYear = iso => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('es', { month: 'long', year: 'numeric' }) : ''; };
-async function icloudFetch(token, n) {
-  const u = new URL(CONFIG.NEWS_URL); u.searchParams.set('icloud', token); u.searchParams.set('n', n);
+/* Dos formatos de link de álbum compartido, con dos servicios distintos de Apple (el worker sabe leer los dos):
+   'ck' https://photos.icloud.com/shared/album/TOKEN (nuevos)   'ss' https://www.icloud.com/sharedalbum/#TOKEN (viejos) */
+function parseAlbumLink(text) {
+  let m = text.match(/sharedalbum\/?#([A-Za-z0-9]{10,40})/i);
+  if (m) return { token: m[1], kind: 'ss' };
+  m = text.match(/\/shared\/album\/([A-Za-z0-9_-]{10,60})/i);
+  if (m) return { token: m[1], kind: 'ck' };
+  m = text.match(/^([A-Za-z0-9_-]{10,60})$/);   // solo el código
+  return m ? { token: m[1], kind: /^[AB][0-9A-Za-z]{14}$/.test(m[1]) ? 'ss' : 'ck' } : null;
+}
+const albumLink = a => a.kind === 'ss' ? 'https://www.icloud.com/sharedalbum/#' + a.token : 'https://photos.icloud.com/shared/album/' + a.token;
+async function icloudFetch(album, n) {
+  const u = new URL(CONFIG.NEWS_URL);
+  u.searchParams.set('icloud', album.token); if (album.kind) u.searchParams.set('kind', album.kind); u.searchParams.set('n', n);
   const r = await fetch(u, { cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
@@ -615,7 +627,7 @@ async function icloudFetch(token, n) {
 const ART_SOURCES = [
   { id: 'icloud', name: 'Fotos familiares', get note() { return icloud.name ? 'iCloud · ' + icloud.name : 'Álbum compartido de iCloud'; },
     available: () => !!(icloud.token && CONFIG.NEWS_URL), async batch() {
-      const d = await icloudFetch(icloud.token, 8);
+      const d = await icloudFetch(icloud, 8);
       if (d.name !== icloud.name || d.count !== icloud.count) { icloud = { ...icloud, name: d.name, count: d.count }; store.set('icloud', icloud); }
       return d.photos.map(p => ({ src: p.url, title: p.caption, artist: p.by, date: monthYear(p.date), fit: 'auto', license: d.name || 'iCloud' }));
   } },
@@ -698,8 +710,7 @@ function renderIcloudNote(msg) {
 }
 $('#icloudBtn').addEventListener('click', async e => {
   e.stopPropagation();
-  const input = prompt('Pegá el link del álbum compartido de iCloud (con "Sitio web público" activado).\nDejalo vacío para desconectarlo.',
-    icloud.token ? 'https://www.icloud.com/sharedalbum/#' + icloud.token : '');
+  const input = prompt('Pegá el link público del álbum compartido de iCloud.\nDejalo vacío para desconectarlo.', icloud.token ? albumLink(icloud) : '');
   if (input === null) return;   // cancelado
   const text = input.trim();
   if (!text) {
@@ -707,13 +718,13 @@ $('#icloudBtn').addEventListener('click', async e => {
     art.pool = art.pool.filter(a => a.sourceId !== 'icloud');
     renderArtOptions(); renderIcloudNote(); return;
   }
-  const m = text.match(/#([A-Za-z0-9]{10,40})\s*$/) || text.match(/^([A-Za-z0-9]{10,40})$/);
-  if (!m) return renderIcloudNote('Ese link no parece de un álbum compartido');
+  const album = parseAlbumLink(text);
+  if (!album) return renderIcloudNote('Ese link no parece de un álbum compartido');
   if (!CONFIG.NEWS_URL) return renderIcloudNote('Falta configurar NEWS_URL (el worker)');
   renderIcloudNote('Conectando…');
   try {
-    const d = await icloudFetch(m[1], 1);
-    icloud = { token: m[1], name: d.name, count: d.count };
+    const d = await icloudFetch(album, 1);
+    icloud = { ...album, name: d.name, count: d.count };
     store.set('icloud', icloud);
     artOff = artOff.filter(x => x !== 'icloud'); store.set('artOff', artOff);
     renderArtOptions(); renderIcloudNote();
