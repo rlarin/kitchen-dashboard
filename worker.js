@@ -10,6 +10,7 @@ const FEEDS = [
   { source: 'Diario de Cuba', url: 'https://diariodecuba.com/rss.xml' }
 ];
 const PER_SOURCE = 6;        // noticias por medio
+const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
 
@@ -42,23 +43,37 @@ export default {
 };
 
 async function readFeed(feed) {
-  const r = await fetch(feed.url, { headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/xml, text/xml' } });
+  // El parámetro _ evita que una caché intermedia devuelva una versión vieja del feed
+  const bust = feed.url + (feed.url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 300000);
+  const r = await fetch(bust, { headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/xml, text/xml', 'Cache-Control': 'no-cache' } });
   if (!r.ok) return [];
   const xml = await r.text();
   const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
-  const out = [];
-  for (const b of blocks.slice(0, PER_SOURCE)) {
-    const title = clean(tag(b, 'title'));
-    const link = clean(tag(b, 'link'));
+  const minTime = Date.now() - MAX_AGE_HOURS * 3600000;
+
+  // Primero se leen todas, se ordenan por fecha (más nuevas primero) y se descartan las viejas
+  const all = blocks.map(b => {
     const date = clean(tag(b, 'pubDate')) || clean(tag(b, 'dc:date'));
-    let summary = clean(tag(b, 'description')) || clean(tag(b, 'content:encoded'));
-    if (!summary && link) summary = await metaDescription(link); // CiberCuba no trae resumen en el RSS
+    const t = date ? new Date(date).getTime() : NaN;
+    return {
+      title: clean(tag(b, 'title')),
+      link: clean(tag(b, 'link')),
+      summary: clean(tag(b, 'description')) || clean(tag(b, 'content:encoded')),
+      time: isNaN(t) ? 0 : t
+    };
+  }).filter(it => it.title && it.time >= minTime)
+    .sort((a, b) => b.time - a.time)
+    .slice(0, PER_SOURCE);
+
+  const out = [];
+  for (const it of all) {
+    if (!it.summary && it.link) it.summary = await metaDescription(it.link); // CiberCuba no trae resumen en el RSS
     out.push({
       source: feed.source,
-      title,
-      summary: trim(summary, 320),
-      published: date ? new Date(date).toISOString() : null,
-      link
+      title: it.title,
+      summary: trim(it.summary, 320),
+      published: new Date(it.time).toISOString(),
+      link: it.link
     });
   }
   return out;
