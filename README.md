@@ -42,7 +42,7 @@ Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta e
 1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create > Create Worker**.
 2. Ponele un nombre (por ejemplo `dashboard-cocina`) y **Deploy**.
 3. **Edit code**, borrá lo que hay y pegá el contenido de `worker.js`.
-4. Elegí tus medios en la lista `FEEDS`, al principio del archivo: un nombre y la URL del RSS de cada uno. Después, **Deploy**.
+4. Elegí tus medios en la lista `FEEDS`, al principio del archivo: un nombre y la URL del RSS de cada uno (y opcionalmente `label`, que reemplaza a `NEWS_LABEL` para ese medio; `''` = sin etiqueta). Después, **Deploy**.
 5. Copiá la URL del worker (algo como `https://dashboard-cocina.TU-CUENTA.workers.dev`).
 6. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y en `NEWS_LABEL` la etiqueta que va antes del nombre del medio (por ejemplo `'Mundo'` o `'Deportes'`).
 
