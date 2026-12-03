@@ -203,6 +203,8 @@
       <button data-theme="dark"><span>Oscuro</span><span class="chk">✓</span></button>
       <button data-theme="light"><span>Claro</span><span class="chk">✓</span></button>
       <button data-theme="auto"><span>Automático<small>Claro de día, oscuro de noche</small></span><span class="chk">✓</span></button>
+      <div class="mlabel">APP</div>
+      <button id="updateBtn"><span>Actualizar<small id="updateNote">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
     </div>
     <div class="mcol">
       <div class="mlabel">IMÁGENES DEL STANDBY</div>
@@ -545,6 +547,24 @@ $$('#menu [data-theme]').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); themePref = b.dataset.theme; store.set('theme', themePref); applyTheme(); $('#menu').classList.remove('open');
 }));
 document.addEventListener('click', () => $('#menu').classList.remove('open'));
+
+/* Actualizar: baja la página ignorando la caché del navegador y recarga. Sin red, avisa y no recarga. */
+$('#updateBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  const note = $('#updateNote'), idle = 'Baja la última versión';
+  note.textContent = 'Buscando la última versión…';
+  try {
+    if (!navigator.onLine) throw new Error('offline');   // sin red el service worker devolvería la copia guardada
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.update().catch(() => {});
+    const r = await fetch(location.href.split('#')[0], { cache: 'reload' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    location.reload();
+  } catch (err) {
+    note.textContent = 'Sin conexión, probá más tarde';
+    setTimeout(() => { note.textContent = idle; }, 4000);
+  }
+});
 
 /* ---------- Apps ---------- */
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

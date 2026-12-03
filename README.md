@@ -67,7 +67,7 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `APPS` | Links que abren cada app en Android | ver abajo |
 | `APPS_IOS` | Links que abren cada app en iPhone/iPad | ver arriba |
 
-Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, claro o automático) y de qué fuentes salen las imágenes del standby (Bing y/o museos). Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El teléfono recuerda lo que elijas.
+Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, claro o automático) y de qué fuentes salen las imágenes del standby (Bing y/o museos). Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El teléfono recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
 
 ## Cómo se comporta
 
@@ -75,7 +75,7 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 - **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
 - **Tema automático:** claro entre la salida y la puesta del sol en Heerlen, oscuro el resto.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
-- **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca.
+- **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
 
 ## Limitaciones conocidas
 
