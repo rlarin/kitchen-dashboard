@@ -17,7 +17,6 @@
 const FEEDS = [
   { source: 'CiberCuba', url: 'https://www.cibercuba.com/rss.xml' },
   { source: '14ymedio', url: 'https://www.14ymedio.com/rss' },
-  { source: 'Diario de Cuba', url: 'https://diariodecuba.com/rss.xml' },
   { source: 'NL Times', label: '', url: 'https://nltimes.nl/rssfeed2', tz: 'Europe/Amsterdam' }
 ];
 // tz (opcional): zona horaria de las fechas del feed cuando no la traen (NL Times pone "3 December 2026 - 21:10")
@@ -25,7 +24,7 @@ const PER_SOURCE = 6;        // noticias por medio
 const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
-const VERSION = 8;            // subir este número al cambiar el código: descarta la caché anterior
+const VERSION = 9;            // subir este número al cambiar el código: descarta la caché anterior
 
 export default {
   async fetch(request, env, ctx) {
