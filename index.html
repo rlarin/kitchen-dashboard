@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0E1116">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Cocina</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  #stage { position: fixed; left: 0; top: 0; width: 760px; height: 360px; transform-origin: 0 0; overflow: hidden; }
+  .layout { position: absolute; inset: 0; box-sizing: border-box; display: none; }
+  body.dark #layout-dark { display: flex; }
+  body.light #layout-light { display: flex; }
+  .clamp { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+
+  /* ---------- Tema oscuro (1e) ---------- */
+  #layout-dark { padding: 18px 22px 12px 40px; flex-direction: column; background-color: #0E1116; background-image: radial-gradient(circle at 0% 0%, rgba(245, 181, 68, 0.10), transparent 45%); color: #EDEFF2; font-family: Outfit, system-ui, sans-serif; }
+  #layout-dark .muted { color: #9AA3AD; }
+  #layout-dark .accent { color: #F5B544; }
+  #layout-dark .rule-v { width: 1px; background: rgba(237, 239, 242, 0.12); margin: 8px 0; flex: 0 0 auto; }
+  #layout-dark .rule-h { height: 1px; background: rgba(237, 239, 242, 0.12); }
+  #layout-dark .app { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+  #layout-dark .app .ic { width: 40px; height: 40px; border-radius: 20px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid; }
+
+  /* ---------- Tema claro (1f) ---------- */
+  #layout-light { padding: 14px 22px 12px 40px; flex-direction: column; gap: 8px; background: #F2F1EC; color: #111; font-family: 'Space Grotesk', system-ui, sans-serif; }
+  #layout-light .muted { color: #5C5C58; }
+  #layout-light .accent { color: #D63A1E; }
+  #layout-light .label { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #5C5C58; }
+  #layout-light .app { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  #layout-light .app .ic { width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+
+  .rain { display: flex; align-items: flex-end; }
+  .rain i { flex: 1 1 0; display: block; }
+
+  /* ---------- Menú de tema ---------- */
+  #themeBtn { position: absolute; top: 6px; right: 8px; width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  #menu { position: absolute; top: 50px; right: 12px; width: 240px; border-radius: 14px; padding: 6px; box-sizing: border-box; display: none; flex-direction: column; z-index: 6; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+  #menu.open { display: flex; }
+  #menu .mlabel { font-size: 11px; font-weight: 600; letter-spacing: 1.6px; padding: 8px 10px 4px; }
+  #menu button { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 6px 10px; border: none; background: transparent; border-radius: 10px; font-size: 15px; font-weight: 500; text-align: left; width: 100%; }
+  #menu button small { display: block; font-size: 12px; font-weight: 400; opacity: 0.7; }
+  #menu .chk { visibility: hidden; }
+  #menu button.sel .chk { visibility: visible; }
+  body.dark #menu { background: #1A1F27; border: 1px solid rgba(237, 239, 242, 0.14); color: #EDEFF2; font-family: Outfit, sans-serif; }
+  body.light #menu { background: #fff; border: 1px solid #C9C7BF; color: #111; font-family: 'Space Grotesk', sans-serif; }
+  body.dark #themeBtn { color: #9AA3AD; }
+  body.light #themeBtn { color: #5C5C58; }
+
+  /* ---------- Standby (cuadros) ---------- */
+  .overlay { position: absolute; inset: 0; z-index: 10; display: none; }
+  .overlay.show { display: block; }
+  #standby { background: #111; color: #fff; font-family: Outfit, system-ui, sans-serif; }
+  #artBg, #artImg { position: absolute; inset: 0; transition: opacity 1.5s ease; }
+  #artBg { background-size: cover; background-position: center; filter: blur(28px) brightness(0.55); transform: scale(1.2); }
+  #artImg { width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+  #artImg.on { opacity: 1; }
+  .scrim-top { position: absolute; left: 0; right: 0; top: 0; height: 90px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent); }
+  .scrim-bot { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent); }
+  .shadow { text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
+
+  /* ---------- Modo noche ---------- */
+  #night { background: #000; color: #A08463; font-family: Outfit, system-ui, sans-serif; }
+</style>
+</head>
+<body class="dark">
+<div id="stage">
+
+  <!-- ===================== TEMA OSCURO (1e) ===================== -->
+  <div class="layout" id="layout-dark">
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; gap: 26px">
+      <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px">
+        <div class="accent" style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; letter-spacing: 2.4px">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #F5B544"></span><span data-k="weekdayUpper">JUEVES</span></div>
+        <div data-k="time" style="font-size: 128px; font-weight: 200; line-height: 0.95; letter-spacing: -4px">14:07</div>
+        <div data-k="dateLong" style="font-size: 24px; font-weight: 300">3 de diciembre</div>
+        <div data-show="alarm" class="muted" style="display: flex; align-items: center; gap: 6px; font-size: 13px; padding-top: 6px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg>
+          <span>Alarma <span data-k="alarm"></span></span>
+        </div>
+      </div>
+      <div class="rule-v"></div>
+      <div style="width: 286px; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 14px">
+            <div data-k="temp" style="font-size: 66px; font-weight: 200; line-height: 1; letter-spacing: -2px">--°</div>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 500"><span data-icon="wx" style="color: #F5B544; display: flex"></span><span data-k="cond">Cargando…</span></div>
+              <div data-k="maxmin" style="font-size: 15px">Máx --° · Mín --°</div>
+              <div class="muted" style="font-size: 12px">Sensación <span data-k="feels">--°</span> · Viento <span data-k="wind">--</span> km/h</div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px">
+            <div class="rain" data-rain="dark" style="gap: 4px; height: 22px"></div>
+            <div class="muted" style="display: flex; justify-content: space-between; font-size: 11px"><span data-k="rainLabel">Lluvia · ahora</span><span>+2 h</span></div>
+          </div>
+        </div>
+        <div class="rule-h"></div>
+        <a data-news="link" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 4px">
+          <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
+          <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 2">Cargando noticias…</div>
+          <div data-k="newsSummary" class="clamp muted" style="font-size: 13px; line-height: 1.45; -webkit-line-clamp: 3"></div>
+        </a>
+      </div>
+    </div>
+    <div style="flex: 0 0 auto; border-top: 1px solid rgba(237, 239, 242, 0.12); padding-top: 10px; display: flex; justify-content: space-between; align-items: center">
+      <a class="app" data-app="youtube"><span class="ic" style="border-color: rgba(255, 78, 69, 0.5); background: rgba(255, 78, 69, 0.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FF4E45"><path d="M8 5.5v13l11-6.5z"/></svg></span>YouTube</a>
+      <a class="app" data-app="claude"><span class="ic" style="border-color: rgba(217, 119, 87, 0.5); background: rgba(217, 119, 87, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E08A6C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
+      <a class="app" data-app="alarms"><span class="ic" style="border-color: rgba(255, 159, 10, 0.5); background: rgba(255, 159, 10, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF9F0A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg></span>Alarmas</a>
+      <a class="app" data-app="timer"><span class="ic" style="border-color: rgba(255, 214, 10, 0.5); background: rgba(255, 214, 10, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</a>
+    </div>
+  </div>
+
+  <!-- ===================== TEMA CLARO (1f) ===================== -->
+  <div class="layout" id="layout-light">
+    <div style="flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; height: 146px">
+      <div data-k="time" style="font-size: 150px; font-weight: 500; line-height: 0.82; letter-spacing: -8px">14:07</div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; padding-bottom: 2px">
+        <div class="accent" data-k="weekdayUpper" style="font-size: 14px; font-weight: 700; letter-spacing: 2.4px">JUEVES</div>
+        <div data-k="day2" style="font-size: 76px; font-weight: 600; line-height: 0.95; letter-spacing: -3px">03</div>
+        <div data-k="monthUpper" style="font-size: 14px; font-weight: 500; letter-spacing: 2.4px">DICIEMBRE</div>
+      </div>
+    </div>
+    <div style="height: 2px; flex: 0 0 auto; background: #111"></div>
+    <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 190px 150px minmax(0, 1fr)">
+      <div style="padding: 4px 16px 0 0; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #C9C7BF">
+        <div class="label" data-k="placeUpper">HEERLEN</div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div data-k="temp" style="font-size: 48px; font-weight: 500; line-height: 1; letter-spacing: -2px">--°</div>
+          <div style="display: flex; flex-direction: column; min-width: 0">
+            <div data-k="cond" style="font-size: 15px; font-weight: 600">Cargando…</div>
+            <div data-k="maxminShort" style="font-size: 13px">--° / --°</div>
+          </div>
+        </div>
+        <div class="muted" style="font-size: 12px">Sensación <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</div>
+        <div data-show="alarm" class="muted" style="font-size: 12px; padding-top: 2px">Alarma <span data-k="alarm"></span></div>
+      </div>
+      <div style="padding: 4px 16px 0 16px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #C9C7BF">
+        <div class="label">LLUVIA 2 H</div>
+        <div class="rain" data-rain="light" style="gap: 3px; height: 44px"></div>
+        <div class="muted" style="display: flex; justify-content: space-between; font-size: 11px"><span data-k="rainShort">ahora</span><span>+2 h</span></div>
+      </div>
+      <a data-news="link" target="_blank" rel="noopener" style="padding: 4px 0 0 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <div class="label"><span class="accent">CUBA</span> · <span data-k="newsSourceUpper">NOTICIAS</span><span data-k="newsAgoUpper"></span></div>
+        <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2">Cargando noticias…</div>
+        <div data-k="newsSummary" class="clamp" style="font-size: 13px; line-height: 1.4; color: #3A3A37; -webkit-line-clamp: 3"></div>
+      </a>
+    </div>
+    <div style="height: 1px; flex: 0 0 auto; background: #111"></div>
+    <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 28px">
+      <a class="app" data-app="youtube"><span class="ic" style="background: #E62117"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span>YouTube</a>
+      <a class="app" data-app="claude"><span class="ic" style="background: #C15F3C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
+      <a class="app" data-app="alarms"><span class="ic" style="background: #E07A00"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg></span>Alarmas</a>
+      <a class="app" data-app="timer"><span class="ic" style="background: #F2B705"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</a>
+    </div>
+  </div>
+
+  <!-- ===================== MENÚ DE TEMA ===================== -->
+  <button id="themeBtn" aria-label="Cambiar tema">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <div id="menu" role="menu">
+    <div class="mlabel">TEMA</div>
+    <button data-theme="dark"><span>Oscuro</span><span class="chk">✓</span></button>
+    <button data-theme="light"><span>Claro</span><span class="chk">✓</span></button>
+    <button data-theme="auto"><span>Automático<small>Claro de día, oscuro de noche</small></span><span class="chk">✓</span></button>
+  </div>
+
+  <!-- ===================== STANDBY CON CUADROS ===================== -->
+  <div class="overlay" id="standby">
+    <div id="artBg"></div>
+    <img id="artImg" alt="">
+    <div class="scrim-top"></div>
+    <div class="scrim-bot"></div>
+    <div class="shadow" style="position: absolute; top: 14px; right: 18px; display: flex; align-items: center; gap: 8px">
+      <span data-icon="wx" style="display: flex"></span>
+      <div data-k="temp" style="font-size: 24px">--°</div>
+      <div style="display: flex; flex-direction: column">
+        <div data-k="cond" style="font-size: 12px; font-weight: 600"></div>
+        <div data-k="maxmin" style="font-size: 11px"></div>
+      </div>
+    </div>
+    <div class="shadow" style="position: absolute; left: 40px; bottom: 16px; display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 13px; font-weight: 600; letter-spacing: 0.4px"><span data-k="weekdayUpper"></span> <span data-k="dateUpper"></span></div>
+      <div data-k="time" style="font-size: 84px; font-weight: 300; line-height: 1; letter-spacing: -3px"></div>
+    </div>
+    <div class="shadow" style="position: absolute; right: 18px; bottom: 18px; max-width: 300px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right">
+      <div id="artTitle" style="font-size: 13px; font-weight: 600; font-style: italic"></div>
+      <div id="artArtist" style="font-size: 12px"></div>
+      <div style="font-size: 10px; opacity: 0.82">Art Institute of Chicago · dominio público</div>
+    </div>
+  </div>
+
+  <!-- ===================== MODO NOCHE ===================== -->
+  <div class="overlay" id="night">
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding-left: 20px">
+      <div data-k="time" style="font-size: 150px; font-weight: 200; line-height: 1; letter-spacing: -5px"></div>
+      <div style="display: flex; align-items: center; gap: 14px; font-size: 16px">
+        <span data-k="dateShort"></span><span>·</span><span><span data-k="temp"></span> <span data-k="condLower"></span></span>
+        <span data-show="alarm" style="display: flex; align-items: center; gap: 14px"><span>·</span><span>Alarma <span data-k="alarm"></span></span></span>
+      </div>
+      <div style="font-size: 12px; color: #6E6253; padding-top: 18px">Tocá la pantalla para volver</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN: lo único que normalmente hay que tocar
+   ========================================================= */
+const CONFIG = {
+  PLACE: 'Heerlen',
+  LAT: 50.8882,
+  LON: 5.9795,
+  TIMEZONE: 'Europe/Amsterdam',
+
+  // URL del Cloudflare Worker de noticias (ver README). Vacío = sin noticias.
+  NEWS_URL: '',
+  NEWS_ROTATE_SECONDS: 30,
+
+  // Standby
+  IDLE_MINUTES: 2,          // minutos sin tocar la pantalla para entrar en standby
+  ART_ROTATE_MINUTES: 5,    // cada cuánto cambia el cuadro
+  NIGHT_START_HOUR: 23,     // desde esta hora el standby es el modo noche
+  NIGHT_END_HOUR: 7,        // hasta esta hora
+
+  // Alarma a mostrar (la página no puede leer las alarmas del teléfono). Ej: '07:00'. Vacío = oculto.
+  ALARM: '',
+
+  // Accesos a apps (links intent:// de Chrome para Android)
+  APPS: {
+    youtube: 'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fm.youtube.com;end',
+    claude:  'intent://#Intent;package=com.anthropic.claude;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=https%3A%2F%2Fclaude.ai;end',
+    alarms:  'intent:#Intent;action=android.intent.action.SHOW_ALARMS;end',
+    timer:   'intent:#Intent;action=android.intent.action.SHOW_TIMERS;end'
+  },
+
+  RELOAD_HOUR: 4            // recarga diaria de la página para mantenerla fresca
+};
+
+/* ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const DEMO = new URLSearchParams(location.search).has('demo');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const state = { weather: store.get('weather', null), news: store.get('news', []), newsIdx: 0 };
+
+/* ---------- Escalado: diseño fijo 760×360 ajustado a la pantalla ---------- */
+const stage = $('#stage');
+function fit() {
+  const s = Math.min(innerWidth / 760, innerHeight / 360);
+  stage.style.transform = `translate(${(innerWidth - 760 * s) / 2}px, ${(innerHeight - 360 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- Utilidades de texto ---------- */
+function setK(key, val) { $$(`[data-k="${key}"]`).forEach(el => { if (el.textContent !== val) el.textContent = val; }); }
+function showK(key, on) { $$(`[data-show="${key}"]`).forEach(el => { el.style.display = on ? '' : 'none'; }); }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!isFinite(m) || m < 0) return '';
+  if (m < 60) return `${m} min`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h} h` : `${Math.round(h / 24)} d`;
+}
+
+/* ---------- Reloj y fecha ---------- */
+function tick() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const weekday = now.toLocaleDateString('es-ES', { weekday: 'long' });
+  const month = now.toLocaleDateString('es-ES', { month: 'long' });
+  const day = now.getDate();
+  setK('time', `${hh}:${mm}`);
+  setK('weekdayUpper', weekday.toUpperCase());
+  setK('dateLong', `${day} de ${month}`);
+  setK('dateUpper', `${day} DE ${month.toUpperCase()}`);
+  setK('day2', String(day).padStart(2, '0'));
+  setK('monthUpper', month.toUpperCase());
+  setK('dateShort', `${weekday} ${day} ${month.slice(0, 3)}`);
+  setK('placeUpper', CONFIG.PLACE.toUpperCase());
+  setK('alarm', CONFIG.ALARM);
+  showK('alarm', !!CONFIG.ALARM);
+  applyTheme();
+  checkStandbyMode();
+  if (now.getHours() === CONFIG.RELOAD_HOUR && now.getMinutes() === 0 && now.getSeconds() < 2 && !DEMO) location.reload();
+}
+
+/* ---------- Íconos del tiempo ---------- */
+const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  partly: '<path d="M8 3v1.5M3.5 7.5H5M4.8 4.3l1 1M12.2 4.3l-1 1"/><path d="M5.6 10.4A3.5 3.5 0 1 1 11.6 7"/><path d="M8 20h9a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 13.5 3.3 3.3 0 0 0 8 20z"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+  rain: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8a3.5 3.5 0 0 0 1 7z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+  snow: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8a3.5 3.5 0 0 0 1 7z"/><path d="M8 19h.01M12 20h.01M16 19h.01M10 22h.01M14 22h.01"/>',
+  storm: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8a3.5 3.5 0 0 0 1 7z"/><path d="M12 15l-2 4h4l-2 4"/>'
+};
+function wmo(code, isDay) {
+  const c = Number(code);
+  if (c === 0) return [isDay ? 'Despejado' : 'Noche despejada', isDay ? 'sun' : 'moon'];
+  if (c === 1) return ['Mayormente despejado', isDay ? 'partly' : 'moon'];
+  if (c === 2) return ['Parcialmente nublado', 'partly'];
+  if (c === 3) return ['Nublado', 'cloud'];
+  if (c === 45 || c === 48) return ['Niebla', 'fog'];
+  if (c >= 51 && c <= 57) return ['Llovizna', 'rain'];
+  if (c === 61) return ['Lluvia débil', 'rain'];
+  if (c === 63) return ['Lluvia', 'rain'];
+  if (c === 65) return ['Lluvia fuerte', 'rain'];
+  if (c === 66 || c === 67) return ['Lluvia helada', 'rain'];
+  if (c >= 71 && c <= 77) return ['Nieve', 'snow'];
+  if (c >= 80 && c <= 82) return ['Chubascos', 'rain'];
+  if (c === 85 || c === 86) return ['Chubascos de nieve', 'snow'];
+  if (c >= 95) return ['Tormenta', 'storm'];
+  return ['', 'cloud'];
+}
+const svgIcon = (name, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+
+/* ---------- Clima (Open-Meteo, sin key) ---------- */
+async function loadWeather() {
+  try {
+    let d;
+    if (DEMO) d = DEMO_WEATHER;
+    else {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.LAT + '&longitude=' + CONFIG.LON +
+        '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+        '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset' +
+        '&minutely_15=precipitation&forecast_minutely_15=8' +
+        '&timezone=' + encodeURIComponent(CONFIG.TIMEZONE) + '&forecast_days=1&wind_speed_unit=kmh';
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      d = await r.json();
+    }
+    state.weather = {
+      temp: d.current.temperature_2m, feels: d.current.apparent_temperature, code: d.current.weather_code,
+      isDay: d.current.is_day, wind: d.current.wind_speed_10m,
+      max: d.daily.temperature_2m_max[0], min: d.daily.temperature_2m_min[0],
+      sunrise: d.daily.sunrise[0], sunset: d.daily.sunset[0],
+      rain: (d.minutely_15 && d.minutely_15.precipitation || []).slice(0, 8), at: Date.now()
+    };
+    store.set('weather', state.weather);
+  } catch (e) { console.warn('clima', e); }
+  renderWeather();
+}
+function renderWeather() {
+  const w = state.weather; if (!w) return;
+  const r = Math.round;
+  const [cond, icon] = wmo(w.code, w.isDay);
+  setK('temp', `${r(w.temp)}°`); setK('feels', `${r(w.feels)}°`); setK('wind', String(r(w.wind)));
+  setK('cond', cond); setK('condLower', cond.toLowerCase());
+  setK('maxmin', `Máx ${r(w.max)}° · Mín ${r(w.min)}°`); setK('maxminShort', `${r(w.max)}° / ${r(w.min)}°`);
+  $$('[data-icon="wx"]').forEach(el => {
+    const inStandby = !!el.closest('#standby');
+    el.innerHTML = svgIcon(icon, inStandby ? 22 : 18, inStandby ? '#fff' : 'currentColor');
+  });
+  const rain = (w.rain && w.rain.length ? w.rain : new Array(8).fill(0)).map(v => Number(v) || 0);
+  const maxv = Math.max(0.5, ...rain);
+  const total = rain.reduce((a, b) => a + b, 0);
+  setK('rainLabel', total > 0 ? `Lluvia · ${total.toFixed(1)} mm` : 'Sin lluvia · ahora');
+  setK('rainShort', total > 0 ? `${total.toFixed(1)} mm` : 'sin lluvia');
+  $$('[data-rain]').forEach(box => {
+    const light = box.dataset.rain === 'light';
+    const H = light ? 44 : 22;
+    box.innerHTML = rain.map(v => {
+      const h = Math.max(2, Math.round(v / maxv * H));
+      const bg = v > 0 ? (light ? '#D63A1E' : '#F5B544') : (light ? '#C9C7BF' : 'rgba(237, 239, 242, 0.18)');
+      return `<i style="height:${h}px;background:${bg};border-radius:${light ? 0 : 2}px"></i>`;
+    }).join('');
+  });
+  applyTheme();
+}
+
+/* ---------- Noticias (vía Cloudflare Worker) ---------- */
+async function loadNews() {
+  if (!CONFIG.NEWS_URL && !DEMO) { renderNews(); return; }
+  try {
+    let items;
+    if (DEMO) items = DEMO_NEWS;
+    else {
+      const r = await fetch(CONFIG.NEWS_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      items = (await r.json()).items || [];
+    }
+    if (items.length) { state.news = items; store.set('news', items); }
+  } catch (e) { console.warn('noticias', e); }
+  renderNews();
+}
+function renderNews() {
+  const n = state.news;
+  if (!n.length) {
+    setK('newsSource', 'Noticias'); setK('newsSourceUpper', 'NOTICIAS'); setK('newsAgo', ''); setK('newsAgoUpper', '');
+    setK('newsTitle', CONFIG.NEWS_URL ? 'Cargando noticias…' : 'Configurá NEWS_URL para ver noticias');
+    setK('newsSummary', ''); return;
+  }
+  const it = n[state.newsIdx % n.length];
+  const a = ago(it.published);
+  setK('newsSource', it.source); setK('newsSourceUpper', (it.source || '').toUpperCase());
+  setK('newsAgo', a ? ` · ${a}` : ''); setK('newsAgoUpper', a ? ` · ${a.toUpperCase()}` : '');
+  setK('newsTitle', it.title || ''); setK('newsSummary', it.summary || '');
+  $$('[data-news="link"]').forEach(el => { if (it.link) el.href = it.link; else el.removeAttribute('href'); });
+}
+setInterval(() => { if (state.news.length) { state.newsIdx++; renderNews(); } }, CONFIG.NEWS_ROTATE_SECONDS * 1000);
+
+/* ---------- Tema: oscuro / claro / automático ---------- */
+let themePref = store.get('theme', 'dark');
+function isDaylight() {
+  const w = state.weather, now = new Date();
+  if (w && w.sunrise && w.sunset) return now >= new Date(w.sunrise) && now < new Date(w.sunset);
+  const h = now.getHours(); return h >= 8 && h < 18;
+}
+function applyTheme() {
+  const t = themePref === 'auto' ? (isDaylight() ? 'light' : 'dark') : themePref;
+  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'light'); document.body.classList.add(t); }
+  $$('#menu [data-theme]').forEach(b => b.classList.toggle('sel', b.dataset.theme === themePref));
+}
+$('#themeBtn').addEventListener('click', e => { e.stopPropagation(); $('#menu').classList.toggle('open'); });
+$$('#menu [data-theme]').forEach(b => b.addEventListener('click', e => {
+  e.stopPropagation(); themePref = b.dataset.theme; store.set('theme', themePref); applyTheme(); $('#menu').classList.remove('open');
+}));
+document.addEventListener('click', () => $('#menu').classList.remove('open'));
+
+/* ---------- Apps ---------- */
+$$('[data-app]').forEach(a => { a.href = CONFIG.APPS[a.dataset.app] || '#'; });
+
+/* ---------- Standby: cuadros del Art Institute of Chicago ---------- */
+let idleTimer = null, artTimer = null, standbyOn = false;
+const art = { pool: [], iiif: 'https://www.artic.edu/iiif/2', loading: false };
+function isNight() {
+  const h = new Date().getHours();
+  return CONFIG.NIGHT_START_HOUR > CONFIG.NIGHT_END_HOUR
+    ? (h >= CONFIG.NIGHT_START_HOUR || h < CONFIG.NIGHT_END_HOUR)
+    : (h >= CONFIG.NIGHT_START_HOUR && h < CONFIG.NIGHT_END_HOUR);
+}
+async function fillArtPool() {
+  if (art.loading) return; art.loading = true;
+  try {
+    let data;
+    if (DEMO) data = { data: [], config: {} };
+    else {
+      const total = store.get('artTotal', 2000);
+      const page = 1 + Math.floor(Math.random() * Math.max(1, Math.min(100, Math.floor(total / 50))));
+      const query = { query: { bool: { must: [
+        { term: { is_public_domain: true } },
+        { term: { artwork_type_id: 1 } },
+        { exists: { field: 'image_id' } }
+      ] } } };
+      const url = 'https://api.artic.edu/api/v1/artworks/search?params=' + encodeURIComponent(JSON.stringify(query)) +
+        '&fields=id,title,artist_title,date_display,image_id,thumbnail&limit=50&page=' + page;
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = await r.json();
+      if (data.pagination && data.pagination.total) store.set('artTotal', data.pagination.total);
+    }
+    if (data.config && data.config.iiif_url) art.iiif = data.config.iiif_url;
+    const items = (data.data || []).filter(a => a.image_id && a.thumbnail && a.thumbnail.width >= a.thumbnail.height * 1.15);
+    if (!items.length && !DEMO) store.set('artTotal', 2000); // página vacía: la próxima vez prueba otra
+    art.pool = items.sort(() => Math.random() - 0.5);
+  } catch (e) { console.warn('cuadros', e); }
+  art.loading = false;
+}
+async function nextArt() {
+  if (DEMO) { $('#artTitle').textContent = 'Título del cuadro'; $('#artArtist').textContent = 'Artista, año'; return; }
+  if (!art.pool.length) await fillArtPool();
+  const a = art.pool.shift(); if (!a) return;
+  const tryLoad = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(src); im.onerror = ko; im.src = src; });
+  let src;
+  try { src = await tryLoad(`${art.iiif}/${a.image_id}/full/1686,/0/default.jpg`); }
+  catch (e) { try { src = await tryLoad(`${art.iiif}/${a.image_id}/full/843,/0/default.jpg`); } catch (e2) { return nextArt(); } }
+  const img = $('#artImg');
+  img.classList.remove('on');
+  setTimeout(() => {
+    img.src = src; $('#artBg').style.backgroundImage = `url("${src}")`;
+    $('#artTitle').textContent = a.title || '';
+    $('#artArtist').textContent = [a.artist_title, a.date_display].filter(Boolean).join(', ');
+    img.classList.add('on');
+  }, 600);
+}
+function enterStandby() {
+  if (document.hidden) return;
+  standbyOn = true; $('#menu').classList.remove('open');
+  checkStandbyMode(true);
+}
+function checkStandbyMode(force) {
+  if (!standbyOn) return;
+  const night = isNight();
+  const wantNight = night, isNightShown = $('#night').classList.contains('show');
+  if (!force && wantNight === isNightShown && ($('#standby').classList.contains('show') || isNightShown)) return;
+  $('#night').classList.toggle('show', wantNight);
+  $('#standby').classList.toggle('show', !wantNight);
+  clearInterval(artTimer);
+  if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * 60000); }
+}
+function exitStandby() {
+  standbyOn = false; clearInterval(artTimer);
+  $('#standby').classList.remove('show'); $('#night').classList.remove('show');
+  resetIdle();
+}
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(enterStandby, CONFIG.IDLE_MINUTES * 60000);
+}
+document.addEventListener('pointerdown', () => { if (!standbyOn) resetIdle(); }, true);
+['#standby', '#night'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); exitStandby(); }));
+
+/* Si se abre YouTube u otra app, la página queda oculta: se pausa todo y al volver arranca de cero */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); }
+  else { exitStandby(); requestWakeLock(); loadWeather(); }
+});
+
+/* ---------- Pantalla siempre encendida (Wake Lock) ---------- */
+let wakeLock = null;
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && !document.hidden) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('pointerdown', () => { if (!wakeLock || wakeLock.released) requestWakeLock(); }, { once: false, passive: true });
+
+/* ---------- Datos de demo (abrir con ?demo) ---------- */
+const DEMO_WEATHER = { current: { temperature_2m: 7.2, apparent_temperature: 4.1, weather_code: 61, is_day: 1, wind_speed_10m: 18 },
+  daily: { temperature_2m_max: [9.1], temperature_2m_min: [2.8], sunrise: ['2000-01-01T08:20'], sunset: ['2100-01-01T16:30'] },
+  minutely_15: { precipitation: [0, 0.1, 0.3, 0.6, 0.4, 0.2, 0, 0] } };
+const DEMO_NEWS = [
+  { source: 'CiberCuba', title: 'Titular de ejemplo de la primera noticia', summary: 'Resumen de ejemplo: aquí aparecen las primeras líneas del artículo para entender de qué se trata sin abrirlo.', published: new Date(Date.now() - 20 * 60000).toISOString(), link: '' },
+  { source: '14ymedio', title: 'Titular de ejemplo de la segunda noticia', summary: 'Otro resumen de ejemplo.', published: new Date(Date.now() - 95 * 60000).toISOString(), link: '' }
+];
+if (DEMO) {
+  const p = new URLSearchParams(location.search);
+  if (p.get('theme')) themePref = p.get('theme');
+  if (p.has('standby')) setTimeout(() => { standbyOn = true; $('#night').classList.toggle('show', p.get('standby') === 'night'); $('#standby').classList.toggle('show', p.get('standby') !== 'night'); nextArt(); }, 50);
+  if (p.has('menu')) setTimeout(() => $('#menu').classList.add('open'), 50);
+}
+
+/* ---------- Arranque ---------- */
+tick(); renderWeather(); renderNews();
+setInterval(tick, 1000);
+loadWeather(); setInterval(loadWeather, 15 * 60000);
+loadNews(); setInterval(loadNews, 15 * 60000);
+if (!DEMO) fillArtPool();
+resetIdle(); requestWakeLock();
+if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

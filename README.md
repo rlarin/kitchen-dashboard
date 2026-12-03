@@ -1,0 +1,81 @@
+# Dashboard de cocina (P20 Lite)
+
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con cuadros del Art Institute of Chicago que aparece a los 2 minutos sin uso. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+
+## Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `index.html` | El dashboard completo (todo en un archivo) |
+| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Para instalarlo como app a pantalla completa |
+| `worker.js` | Proxy de noticias para Cloudflare (no va en GitHub Pages) |
+
+## 1. Publicarlo en GitHub Pages
+
+1. Creá un repo nuevo, por ejemplo `cocina`.
+2. Subí `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png` e `icon-512.png`.
+3. En el repo: **Settings > Pages > Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`.
+4. A los pocos minutos queda en `https://TU-USUARIO.github.io/cocina/`.
+
+Para verlo con datos de ejemplo: `https://TU-USUARIO.github.io/cocina/?demo`
+
+## 2. Activar las noticias (Cloudflare Worker, gratis)
+
+Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta este paso intermedio.
+
+1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create > Create Worker**.
+2. Ponele un nombre (por ejemplo `noticias-cuba`) y **Deploy**.
+3. **Edit code**, borrá lo que hay, pegá el contenido de `worker.js` y **Deploy**.
+4. Copiá la URL del worker (algo como `https://noticias-cuba.TU-CUENTA.workers.dev`).
+5. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y subí el cambio.
+
+Fuentes: CiberCuba, 14ymedio y Diario de Cuba. Se actualizan cada 15 minutos y rotan cada 30 segundos. Tocar la noticia la abre en el navegador.
+
+## 3. Instalarlo en el teléfono
+
+1. En el P20 Lite abrí la URL en **Chrome**.
+2. Menú (⋮) > **Instalar app** (o **Agregar a pantalla de inicio**).
+3. Abrilo desde el ícono "Cocina": abre a pantalla completa y en horizontal.
+
+Ajustes recomendados:
+
+- **Pantalla:** la página pide al sistema que no apague la pantalla. Como respaldo, activá *Opciones de desarrollador > Mantener pantalla activa* (funciona mientras carga).
+- **Batería:** enchufe inteligente con ciclos de carga (por ejemplo 2 h sí, 4 h no).
+- **Rotación:** si el notch queda del lado derecho, girá el teléfono 180°.
+
+## 4. Configuración
+
+Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
+
+| Opción | Qué hace | Valor actual |
+|---|---|---|
+| `PLACE`, `LAT`, `LON` | Ubicación del clima | Heerlen |
+| `NEWS_URL` | URL del worker de noticias | vacío |
+| `IDLE_MINUTES` | Minutos sin tocar para entrar en standby | 2 |
+| `ART_ROTATE_MINUTES` | Cada cuánto cambia el cuadro | 5 |
+| `NIGHT_START_HOUR`, `NIGHT_END_HOUR` | Horario del modo noche | 23 a 7 |
+| `ALARM` | Texto de la alarma a mostrar, por ejemplo `'07:00'` | vacío (oculto) |
+| `APPS` | Links que abren cada app | ver abajo |
+
+El tema (oscuro, claro o automático) se elige con el botón de arriba a la derecha y el teléfono lo recuerda.
+
+## Cómo se comporta
+
+- **Standby:** a los 2 minutos sin tocar aparece un cuadro a pantalla completa con hora, fecha y clima. Tocás y vuelve el dashboard.
+- **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
+- **Tema automático:** claro entre la salida y la puesta del sol en Heerlen, oscuro el resto.
+- **Sin internet:** muestra los últimos datos que tenía guardados.
+- **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca.
+
+## Limitaciones conocidas
+
+- **Alarmas:** una página web no puede leer las alarmas del teléfono. Por eso `ALARM` es un texto fijo.
+- **Reinicio del teléfono:** la app no se abre sola después de reiniciar. Para eso hace falta Fully Kiosk Browser (con licencia).
+- **Accesos a Alarmas y Timer:** usan los accesos estándar de Android. Si el reloj de Huawei no responde, cambiá el link en `APPS` por `intent:#Intent;package=com.android.deskclock;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`.
+- **Claude:** si la app no está instalada, abre claude.ai en el navegador.
+
+## Fuentes de datos
+
+- Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
+- Cuadros: [Art Institute of Chicago API](https://api.artic.edu/docs/) (obras en dominio público)
+- Noticias: RSS de CiberCuba, 14ymedio y Diario de Cuba vía `worker.js`
