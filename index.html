@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Sora:wght@200;300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Sora:wght@200;300;400;600&family=DotGothic16&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   a { color: inherit; text-decoration: none; }
@@ -23,6 +23,7 @@
   .layout { position: absolute; inset: 0; box-sizing: border-box; display: none; }
   body.dark #layout-dark { display: flex; }
   body.sky #layout-sky { display: flex; }
+  body.lcd #layout-lcd { display: block; }
   .clamp { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
 
   /* ---------- Tema oscuro (1e) ---------- */
@@ -78,6 +79,59 @@
   #layout-sky .app { background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-size: 15px; }
   #layout-sky .app .ic { width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
 
+  /* ---------- Tema LCD: reloj digital, con pantalla negativa de noche ----------
+     Los dígitos (7 segmentos) y los íconos (pixelados) son SVG: los segmentos apagados se ven apenas, como en un LCD de verdad. */
+  body.lcd { --on: #1D2417; --ghost: rgba(29, 36, 23, 0.075); --dim: rgba(29, 36, 23, 0.35); --lcd-solid: #ADB79B; --lcd-bezel: #16181A;
+    --lcd-panel: linear-gradient(160deg, #B9C2A7 0%, #A7B194 55%, #97A285 100%); --lcd-glare: linear-gradient(170deg, rgba(255, 255, 255, 0.18), transparent 45%);
+    --lcd-fshadow: drop-shadow(1.5px 2px 0 rgba(29, 36, 23, 0.16)); --lcd-tshadow: 1.5px 2px 0 rgba(29, 36, 23, 0.16); }
+  body.lcd.lcd-neg { --on: #8FF0BE; --ghost: rgba(143, 240, 190, 0.07); --dim: rgba(143, 240, 190, 0.3); --lcd-solid: #0F1612; --lcd-bezel: #0B0C0D;
+    --lcd-panel: radial-gradient(120% 140% at 30% 20%, #121A16 0%, #0A0F0C 70%); --lcd-glare: linear-gradient(170deg, rgba(255, 255, 255, 0.03), transparent 45%);
+    --lcd-fshadow: drop-shadow(0 0 4px rgba(143, 240, 190, 0.45)); --lcd-tshadow: 0 0 6px rgba(143, 240, 190, 0.45); }
+  #layout-lcd { background: var(--lcd-bezel); padding: 8px; color: var(--on); }
+  #layout-lcd .lcd-panel { position: relative; height: 100%; box-sizing: border-box; border-radius: 12px; background: var(--lcd-panel); overflow: hidden;
+    display: flex; gap: 18px; padding: 12px 16px 10px 34px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+  #layout-lcd .lcd-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--lcd-glare); }
+  #layout-lcd .seg, #layout-lcd .pix { display: block; flex: 0 0 auto; }
+  #layout-lcd .seg svg, #layout-lcd .pix svg { display: block; overflow: visible; filter: var(--lcd-fshadow); }
+  #layout-lcd .seg polygon, #layout-lcd .seg rect { fill: var(--ghost); }
+  #layout-lcd .seg .on, #layout-lcd .pix path { fill: currentColor; }
+  #layout-lcd .lcd-colon.off .on { fill: var(--ghost); }
+  #layout-lcd .lb { font-family: Silkscreen, monospace; font-size: 10px; letter-spacing: 1px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+  #layout-lcd .dm { font-family: DotGothic16, monospace; }
+  #layout-lcd .lb, #layout-lcd .dm { text-shadow: var(--lcd-tshadow); }
+  #layout-lcd .soft { opacity: 0.8; }
+  #layout-lcd .lcd-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  #layout-lcd .lcd-right { width: 262px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding-top: 32px; }
+  #layout-lcd .lcd-top { display: flex; align-items: center; gap: 14px; height: 16px; }
+  #layout-lcd .lcd-top .big { font-size: 13px; }
+  #layout-lcd .ind { font-size: 9px; padding: 2px 4px; border: 1.5px solid; border-radius: 3px; color: var(--ghost); text-shadow: none; }
+  #layout-lcd .ind.on { color: var(--on); text-shadow: var(--lcd-tshadow); }
+  #layout-lcd .lcd-time { display: flex; align-items: flex-end; margin-top: 12px; }
+  #layout-lcd .lcd-colon { margin: 0 7px 0 9px; }
+  #layout-lcd .lcd-sec { display: flex; flex-direction: column; gap: 8px; margin-left: 12px; padding-bottom: 1px; }
+  #layout-lcd .lcd-wx { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  #layout-lcd .lcd-wxt { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  #layout-lcd .lcd-wxt .dm { font-size: 18px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #layout-lcd .lcd-rain { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  #layout-lcd .lcd-rain .lb { font-size: 9px; }
+  #layout-lcd .rain-blocks { display: flex; gap: 3px; align-items: flex-end; }
+  #layout-lcd .rain-blocks span { display: flex; flex-direction: column-reverse; gap: 2px; }
+  #layout-lcd .rain-blocks i { display: block; width: 9px; height: 4px; background: var(--ghost); }
+  #layout-lcd .rain-blocks i.on { background: currentColor; box-shadow: var(--lcd-tshadow) var(--dim); }
+  #layout-lcd .fc { margin-top: auto; padding-top: 9px; border-top: 2px dotted var(--dim); }
+  #layout-lcd .fc-day { gap: 4px; }
+  #layout-lcd .fc-name { font-size: 10px; opacity: 0.75; }
+  #layout-lcd .fc-day.today .fc-name { opacity: 1; }
+  #layout-lcd .fc-t { display: flex; align-items: flex-end; gap: 4px; }
+  #layout-lcd .lcd-box { border: 2px solid; border-radius: 6px; box-sizing: border-box; }
+  #layout-lcd .lcd-news { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+  #layout-lcd .lcd-notch { position: absolute; top: -6px; left: 10px; z-index: 1; font-size: 9px; padding: 0 4px; background: var(--lcd-solid); }
+  #layout-lcd .news-clip { flex: 1 1 auto; padding: 11px 12px 9px; display: flex; flex-direction: column; }
+  #layout-lcd .news-slide { gap: 6px; flex: 1 1 auto; min-height: 0; }
+  #layout-lcd .news-dots i { border-radius: 0; opacity: 1; background: var(--ghost); }
+  #layout-lcd .news-dots i.on { width: 12px; background: currentColor; }
+  #layout-lcd .app { height: 44px; border-radius: 6px; padding: 0; justify-content: center; gap: 8px; font-family: Silkscreen, monospace; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; text-shadow: var(--lcd-tshadow); }
+
   /* ---------- Pronóstico de la semana ---------- */
   .fc { display: flex; }
   .fc-day { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; }
@@ -115,9 +169,9 @@
   /* ---------- Menú de tema ---------- */
   #topBtns { position: absolute; top: 6px; right: 8px; display: flex; gap: 2px; z-index: 5; }
   #topBtns button { width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #menu { position: absolute; top: 50px; right: 12px; width: 640px; border-radius: 14px; padding: 6px; box-sizing: border-box; display: none; flex-direction: row; gap: 6px; z-index: 6; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+  #menu { position: absolute; top: 50px; right: 12px; width: 680px; border-radius: 14px; padding: 6px; box-sizing: border-box; display: none; flex-direction: row; gap: 6px; z-index: 6; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
   #menu .mcol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-  #menu .mcol.narrow { flex: 0 0 136px; }
+  #menu .mcol.wide { flex: 1.15 1 0; }
   #menu #artOptions button { padding-top: 4px; padding-bottom: 4px; }   /* con el álbum de iCloud son 6 y tienen que entrar */
   #menu .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid currentColor; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0.5; flex: 0 0 auto; }
   #menu button.sel .box { opacity: 1; }
@@ -131,8 +185,15 @@
   #menu button.sel .chk { visibility: visible; }
   body.dark #menu { background: #1A1F27; border: 1px solid rgba(237, 239, 242, 0.14); color: #EDEFF2; font-family: Outfit, sans-serif; }
   body.sky #menu { background: rgba(24, 22, 52, 0.96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; font-family: Sora, sans-serif; }
+  body.lcd #menu { background: var(--lcd-solid); border: 2px solid var(--on); color: var(--on); font-family: Outfit, sans-serif; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+  body.lcd #menu .mlabel { font-family: Silkscreen, monospace; font-weight: 400; letter-spacing: 1px; }
   body.dark #topBtns button { color: #9AA3AD; }
   body.sky #topBtns button { color: rgba(255, 255, 255, 0.85); }
+  .lcd-key { display: none; }
+  body.lcd #topBtns { top: 8px; right: 16px; }
+  body.lcd #topBtns button { color: var(--on); width: auto; min-width: 44px; padding: 0 4px; }
+  body.lcd #topBtns button > svg { display: none; }
+  body.lcd #topBtns .lcd-key { display: block; font: 10px Silkscreen, monospace; letter-spacing: 1px; padding: 2px 5px; border: 1.5px solid; border-radius: 3px; text-shadow: var(--lcd-tshadow); }
 
   /* ---------- Batería ---------- */
   .batt { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
@@ -141,6 +202,7 @@
   #topBtns .batt { height: 44px; padding: 0 6px; font-size: 13px; font-weight: 500; }
   body.dark #topBtns .batt { color: #9AA3AD; font-family: Outfit, system-ui, sans-serif; }
   body.sky #topBtns .batt { color: rgba(255, 255, 255, 0.85); font-family: Sora, system-ui, sans-serif; }
+  body.lcd #topBtns .batt { color: var(--on); font-family: Silkscreen, monospace; font-size: 10px; font-weight: 400; text-shadow: var(--lcd-tshadow); }
 
   /* ---------- Standby (cuadros) ---------- */
   .overlay { position: absolute; inset: 0; z-index: 10; display: none; }
@@ -248,14 +310,63 @@
     </div>
   </div>
 
+  <!-- ===================== TEMA LCD: reloj digital (de noche, pantalla negativa) ===================== -->
+  <div class="layout" id="layout-lcd">
+    <div class="lcd-panel">
+      <div class="lcd-left">
+        <div class="lcd-top">
+          <span class="lb big" data-k="weekdayUpper"></span><span class="lb big soft" data-k="dayMon"></span>
+          <span class="lb ind on" style="margin-left: auto">24H</span>
+          <span class="lb ind" data-ind="alarm"><span data-t="alarm">Alarma</span> <span data-k="alarm"></span></span>
+        </div>
+        <div class="lcd-time">
+          <span class="seg" data-seg="hh" data-h="118"></span><span class="seg lcd-colon" data-seg="colon" data-h="118"></span><span class="seg" data-seg="mm" data-h="118"></span>
+          <div class="lcd-sec"><span class="lb soft" data-t="secLabel">Seg</span><span class="seg" data-seg="ss" data-h="46"></span></div>
+        </div>
+        <div class="lcd-wx">
+          <span class="pix" data-pix="wx" data-size="36"></span>
+          <span class="seg" data-seg="temp" data-h="50"></span>
+          <div class="lcd-wxt">
+            <span class="dm" data-k="cond"></span>
+            <span class="lb soft" data-k="maxmin"></span>
+            <span class="lb soft"><span data-t="feelsLabel">Sens.</span> <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</span>
+          </div>
+          <div class="lcd-rain">
+            <span class="lb soft" data-t="rainSky">lluvia 2 h</span>
+            <div class="rain-blocks" data-rain="lcd"></div>
+            <span class="lb soft" data-k="rainMM"></span>
+          </div>
+        </div>
+        <div class="fc" data-fc="lcd"></div>
+      </div>
+      <div class="lcd-right">
+        <div class="lcd-box lcd-news">
+          <span class="lb lcd-notch" data-t="news">Noticias</span>
+          <div class="news-clip" data-news="box" role="button" data-t-aria="newsAria" aria-label="Noticia: deslizá para cambiar, tocá para abrir">
+            <div class="news-slide">
+              <div class="lb soft"><span data-show="newsLabel"><span data-k="newsLabel"></span> · </span><span data-k="newsSource"></span><span data-k="newsAgo"></span></div>
+              <div data-k="newsTitle" class="dm clamp" style="font-size: 16px; line-height: 1.3; -webkit-line-clamp: 4"></div>
+              <div data-k="newsSummary" class="dm clamp soft" style="font-size: 12.5px; line-height: 1.4; -webkit-line-clamp: 3"></div>
+            </div>
+            <div class="news-dots" data-news="dots"></div>
+          </div>
+        </div>
+        <div class="apps">
+          <a class="app lcd-box" data-app="youtube"><span class="pix" data-pixicon="play" data-size="13"></span>YouTube</a>
+          <a class="app lcd-box" data-app="claude"><span class="pix" data-pixicon="chat" data-size="14"></span>Claude</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== BOTONES Y MENÚ DE OPCIONES ===================== -->
   <div id="topBtns">
     <div class="batt" data-show="batt" style="display: none"><span data-batt></span><span data-k="battPct"></span></div>
-    <button id="standbyBtn" data-t-aria="standbyAria" aria-label="Activar standby">
+    <button id="standbyBtn" data-t-aria="standbyAria" aria-label="Activar standby"><span class="lcd-key">STBY</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-9 9"/></svg>
     </button>
-    <button id="themeBtn" data-t-aria="optionsAria" aria-label="Opciones">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+    <button id="themeBtn" data-t-aria="optionsAria" aria-label="Opciones"><span class="lcd-key" data-t="modeKey">Modo</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M18.89 9.89 L21.48 10.50 L21.48 13.50 L18.89 14.11 L18.36 15.38 L19.77 17.64 L17.64 19.77 L15.38 18.36 L14.11 18.89 L13.50 21.48 L10.50 21.48 L9.89 18.89 L8.62 18.36 L6.36 19.77 L4.23 17.64 L5.64 15.38 L5.11 14.11 L2.52 13.50 L2.52 10.50 L5.11 9.89 L5.64 8.62 L4.23 6.36 L6.36 4.23 L8.62 5.64 L9.89 5.11 L10.50 2.52 L13.50 2.52 L14.11 5.11 L15.38 5.64 L17.64 4.23 L19.77 6.36 L18.36 8.62Z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
   </div>
   <div id="menu" role="menu">
@@ -263,18 +374,19 @@
       <div class="mlabel" data-t="themeLabel">TEMA</div>
       <button data-theme="dark"><span data-t="dark">Oscuro</span><span class="chk">✓</span></button>
       <button data-theme="sky"><span><span data-t="sky">Cielo</span><small data-t="skyNote">El color sigue la hora del día</small></span><span class="chk">✓</span></button>
+      <button data-theme="lcd"><span><span data-t="lcd">LCD</span><small data-t="lcdNote">Reloj digital, en negativo de noche</small></span><span class="chk">✓</span></button>
       <button data-theme="auto"><span><span data-t="auto">Automático</span><small data-t="autoNote">Cielo de día, oscuro de noche</small></span><span class="chk">✓</span></button>
-      <div class="mlabel">APP</div>
-      <button id="updateBtn"><span><span data-t="update">Actualizar</span><small id="updateNote" data-t="updateIdle">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
-      <button id="icloudBtn"><span><span data-t="icloud">Álbum de iCloud</span><small id="icloudNote"></small></span><span style="font-size: 18px">☁</span></button>
     </div>
-    <div class="mcol narrow">
+    <div class="mcol">
       <div class="mlabel" data-t="langLabel">IDIOMA</div>
       <button data-lang="es"><span>Español</span><span class="chk">✓</span></button>
       <button data-lang="en"><span>English</span><span class="chk">✓</span></button>
       <button data-lang="nl"><span>Nederlands</span><span class="chk">✓</span></button>
+      <div class="mlabel">APP</div>
+      <button id="updateBtn"><span><span data-t="update">Actualizar</span><small id="updateNote" data-t="updateIdle">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
+      <button id="icloudBtn"><span><span data-t="icloud">Álbum de iCloud</span><small id="icloudNote"></small></span><span style="font-size: 18px">☁</span></button>
     </div>
-    <div class="mcol">
+    <div class="mcol wide">
       <div class="mlabel" data-t="standbyImages">IMÁGENES DEL STANDBY</div>
       <div id="artOptions"></div>
     </div>
@@ -386,7 +498,7 @@ const I18N = {
     locale: 'es-ES',
     dateLong: (d, m) => `${d} de ${m}`, dateUpper: (d, m) => `${d} DE ${m.toUpperCase()}`,
     themeLabel: 'TEMA', dark: 'Oscuro', sky: 'Cielo', skyNote: 'El color sigue la hora del día',
-    auto: 'Automático', autoNote: 'Cielo de día, oscuro de noche', langLabel: 'IDIOMA', standbyImages: 'IMÁGENES DEL STANDBY',
+    auto: 'Automático', autoNote: 'Cielo de día, oscuro de noche', lcd: 'LCD', lcdNote: 'Reloj digital, en negativo de noche', secLabel: 'Seg', modeKey: 'Modo', langLabel: 'IDIOMA', standbyImages: 'IMÁGENES DEL STANDBY',
     update: 'Actualizar', updateIdle: 'Baja la última versión', updateBusy: 'Buscando la última versión…', updateOffline: 'Sin conexión, probá más tarde',
     icloud: 'Álbum de iCloud', loading: 'Cargando…', loadingNews: 'Cargando noticias…', news: 'Noticias',
     noNewsUrl: 'Configurá NEWS_URL para ver noticias', feelsLabel: 'Sens.', alarm: 'Alarma', tapBack: 'Tocá la pantalla para volver',
@@ -410,7 +522,7 @@ const I18N = {
     locale: 'en-GB',
     dateLong: (d, m) => `${d} ${m}`, dateUpper: (d, m) => `${d} ${m.toUpperCase()}`,
     themeLabel: 'THEME', dark: 'Dark', sky: 'Sky', skyNote: 'Colours follow the time of day',
-    auto: 'Automatic', autoNote: 'Sky by day, dark at night', langLabel: 'LANGUAGE', standbyImages: 'STANDBY IMAGES',
+    auto: 'Automatic', autoNote: 'Sky by day, dark at night', lcd: 'LCD', lcdNote: 'Digital watch, negative at night', secLabel: 'Sec', modeKey: 'Mode', langLabel: 'LANGUAGE', standbyImages: 'STANDBY IMAGES',
     update: 'Update', updateIdle: 'Get the latest version', updateBusy: 'Looking for the latest version…', updateOffline: 'No connection, try again later',
     icloud: 'iCloud album', loading: 'Loading…', loadingNews: 'Loading news…', news: 'News',
     noNewsUrl: 'Set NEWS_URL to see the news', feelsLabel: 'Feels', alarm: 'Alarm', tapBack: 'Tap the screen to go back',
@@ -434,7 +546,7 @@ const I18N = {
     locale: 'nl-NL',
     dateLong: (d, m) => `${d} ${m}`, dateUpper: (d, m) => `${d} ${m.toUpperCase()}`,
     themeLabel: 'THEMA', dark: 'Donker', sky: 'Hemel', skyNote: 'De kleur volgt het uur van de dag',
-    auto: 'Automatisch', autoNote: 'Overdag hemel, ’s nachts donker', langLabel: 'TAAL', standbyImages: 'STANDBY-BEELDEN',
+    auto: 'Automatisch', autoNote: 'Overdag hemel, ’s nachts donker', lcd: 'LCD', lcdNote: 'Digitaal horloge, ’s nachts negatief', secLabel: 'Sec', modeKey: 'Modus', langLabel: 'TAAL', standbyImages: 'STANDBY-BEELDEN',
     update: 'Bijwerken', updateIdle: 'Haal de nieuwste versie op', updateBusy: 'Nieuwste versie zoeken…', updateOffline: 'Geen verbinding, probeer het later',
     icloud: 'iCloud-album', loading: 'Laden…', loadingNews: 'Nieuws laden…', news: 'Nieuws',
     noNewsUrl: 'Stel NEWS_URL in om nieuws te zien', feelsLabel: 'Voelt', alarm: 'Wekker', tapBack: 'Tik op het scherm om terug te gaan',
@@ -507,9 +619,18 @@ function tick() {
   setK('place', CONFIG.PLACE);
   setK('alarm', CONFIG.ALARM);
   showK('alarm', !!CONFIG.ALARM);
+  // Tema LCD: hora en 7 segmentos; los segundos y el parpadeo de los dos puntos solo mientras se ve
+  setK('dayMon', `${day} ${month.slice(0, 3).toUpperCase()}`);
+  $$('[data-ind="alarm"]').forEach(el => el.classList.toggle('on', !!CONFIG.ALARM));
+  setSeg('hh', hh); setSeg('mm', mm); setSeg('colon', ':');
   const minute = now.getHours() * 60 + now.getMinutes();
   if (minute !== skyMinute) { skyMinute = minute; updateSky(); }
   applyTheme();
+  if (document.body.classList.contains('lcd')) {
+    const sec = now.getSeconds();
+    setSeg('ss', pad2(sec));
+    $$('.lcd-colon').forEach(el => el.classList.toggle('off', sec % 2 === 1));
+  }
   checkStandbyMode();
   if (now.getHours() === CONFIG.RELOAD_HOUR && now.getMinutes() === 0 && now.getSeconds() < 2 && !DEMO) location.reload();
 }
@@ -546,6 +667,55 @@ function wmo(code, isDay) {   // [texto, ícono, texto corto para el pronóstico
 }
 const svgIcon = (name, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
 
+/* ---------- Tema LCD: dígitos de 7 segmentos e íconos pixelados ---------- */
+const SEG7 = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+function segPolys(w, h, t) {   // los 7 segmentos (a arriba, b-c derecha, d abajo, e-f izquierda, g al medio) como hexágonos
+  const g = t * 0.16, k = t / 2, L = k, R = w - k, T = k, M = h / 2, B = h - k;
+  const H = (x0, x1, y) => [x0, y, x0 + k, y - k, x1 - k, y - k, x1, y, x1 - k, y + k, x0 + k, y + k];
+  const V = (x, y0, y1) => [x, y0, x + k, y0 + k, x + k, y1 - k, x, y1, x - k, y1 - k, x - k, y0 + k];
+  return { a: H(L + g, R - g, T), b: V(R, T + g, M - g), c: V(R, M + g, B - g), d: H(L + g, R - g, B), e: V(L, M + g, B - g), f: V(L, T + g, M - g), g: H(L + g, R - g, M) };
+}
+function segSVG(text, h) {   // los segmentos encendidos llevan class="on"; los apagados se pintan casi transparentes (CSS)
+  const t = h * 0.105 + 0.9, w = h * 0.52, sk = Math.tan(7 * Math.PI / 180) * h;
+  const P = (pts, dx) => pts.map((v, i) => (i % 2 ? v : v + dx).toFixed(1)).join(' ');
+  let x = 0, out = '';
+  [...String(text)].forEach((ch, i) => {
+    if (i) x += t;
+    if (ch === ':') {
+      const s = t * 1.05;
+      out += [0.3, 0.7].map(y => `<rect class="on" x="${(x + 1).toFixed(1)}" y="${(h * y - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}"/>`).join('');
+      x += s + 2; return;
+    }
+    if (ch === '°') { const sw = w * 0.5, sp = segPolys(sw, h * 0.42, t * 0.62); for (const k of 'abfg') out += `<polygon class="on" points="${P(sp[k], x)}"/>`; x += sw; return; }
+    const lit = SEG7[ch] || '', sp = segPolys(w, h, t);
+    for (const k of 'abcdefg') out += `<polygon${lit.includes(k) ? ' class="on"' : ''} points="${P(sp[k], x)}"/>`;
+    x += w;
+  });
+  const W = Math.ceil(x + sk);
+  return `<svg width="${W}" height="${h}" viewBox="0 0 ${W} ${h}"><g transform="translate(${sk.toFixed(1)} 0) skewX(-7)">${out}</g></svg>`;
+}
+function setSeg(key, text) {
+  $$(`[data-seg="${key}"]`).forEach(el => { if (el.dataset.v !== text) { el.dataset.v = text; el.innerHTML = segSVG(text, +el.dataset.h); } });
+}
+const PIX = {
+  sun: ['.....#.....', '.#...#...#.', '..#.....#..', '....###....', '...#####...', '##.#####.##', '...#####...', '....###....', '..#.....#..', '.#...#...#.', '.....#.....'],
+  moon: ['....####...', '..####.....', '.####......', '.###.......', '####.......', '####.......', '####.......', '.####....#.', '.#####..##.', '..#######..', '....####...'],
+  partly: ['..#...#....', '...#.#.....', '.#.###.#...', '...####....', '..#..###...', '....#####..', '..########.', '.##########', '###########', '.#########.', '...........'],
+  cloud: ['...........', '...........', '....###....', '...#####...', '.########..', '##########.', '###########', '###########', '.#########.', '...........', '...........'],
+  fog: ['...........', '########...', '...........', '..#########', '...........', '#########..', '...........', '...########', '...........', '#######....', '...........'],
+  rain: ['....###....', '...#####...', '.########..', '###########', '###########', '.#########.', '...........', '.#...#...#.', '#...#...#..', '...#...#...', '..#...#....'],
+  snow: ['....###....', '...#####...', '.########..', '###########', '###########', '.#########.', '...........', '.#...#...#.', '...#...#...', '.#...#...#.', '...........'],
+  storm: ['....###....', '...#####...', '.########..', '###########', '###########', '.####.####.', '....##.....', '...####....', '.....##....', '....##.....', '...#.......'],
+  play: ['#......', '###....', '#####..', '#######', '#####..', '###....', '#......'],
+  chat: ['.#####.', '#######', '#######', '#######', '.#####.', '.##....', '#......']
+};
+function pixSVG(name, size) {
+  const g = PIX[name] || PIX.cloud, n = g.length;
+  let d = '';
+  g.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') d += `M${x + 0.08} ${y + 0.08}h0.84v0.84h-0.84z`; });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${n} ${n}"><path d="${d}"/></svg>`;
+}
+
 /* ---------- Clima (Open-Meteo, sin key) ---------- */
 async function loadWeather() {
   try {
@@ -581,7 +751,7 @@ function forecastDays() {
 }
 function renderWeather() {
   const w = state.weather;
-  if (!w) { setK('cond', t('loading')); setK('maxmin', t('maxmin', '--', '--')); setK('rainLabel', t('rainNow', null)); setK('rainShortSky', t('rainSky', null)); return; }
+  if (!w) { setK('cond', t('loading')); setK('maxmin', t('maxmin', '--', '--')); setK('rainLabel', t('rainNow', null)); setK('rainShortSky', t('rainSky', null)); setSeg('temp', '--°'); return; }
   const r = Math.round;
   const [cond, icon] = wmo(w.code, w.isDay);
   const td = forecastDays()[0];
@@ -593,13 +763,21 @@ function renderWeather() {
     const inStandby = !!el.closest('#standby');
     el.innerHTML = svgIcon(icon, inStandby ? 22 : 18, inStandby ? '#fff' : 'currentColor');
   });
+  $$('[data-pix="wx"]').forEach(el => { el.innerHTML = pixSVG(icon, +el.dataset.size); });
+  setSeg('temp', `${r(w.temp)}°`);
   const rain = (w.rain && w.rain.length ? w.rain : new Array(8).fill(0)).map(v => Number(v) || 0);
   const maxv = Math.max(0.5, ...rain);
   const total = rain.reduce((a, b) => a + b, 0);
   const mm = total > 0 ? total.toFixed(1) : 0;
   setK('rainLabel', t('rainNow', mm));
   setK('rainShortSky', t('rainSky', mm));
+  setK('rainMM', `${total.toFixed(1)} mm`);
   $$('[data-rain]').forEach(box => {
+    if (box.dataset.rain === 'lcd') {   // LCD: 8 columnas de 5 bloques
+      box.innerHTML = rain.map(v => { const lit = v > 0 ? Math.max(1, Math.round(v / maxv * 5)) : 0;
+        return `<span>${[0, 1, 2, 3, 4].map(i => `<i class="${i < lit ? 'on' : ''}"></i>`).join('')}</span>`; }).join('');
+      return;
+    }
     const sky = box.dataset.rain === 'sky';
     const H = sky ? 26 : 20;
     box.innerHTML = rain.map(v => {
@@ -618,11 +796,13 @@ const FC_COLORS = { sun: '#F5B544', moon: '#F5B544', partly: '#F2C66D', cloud: '
 function renderForecast() {
   const days = forecastDays(), today = ymd(clockNow()), r = Math.round;
   $$('[data-fc]').forEach(box => {
-    const sky = box.dataset.fc === 'sky';
+    const sky = box.dataset.fc === 'sky', lcd = box.dataset.fc === 'lcd';
     box.innerHTML = days.map(x => {
       const [, icon, short] = wmo(x.code, 1);
       const [y, m, d] = x.d.split('-').map(Number);
       const name = x.d === today ? t('today') : cap(new Date(y, m - 1, d).toLocaleDateString(LOCALE(), { weekday: 'short' }).replace('.', ''));
+      if (lcd) return `<div class="fc-day${x.d === today ? ' today' : ''}"><span class="fc-name lb">${name}</span><span class="pix">${pixSVG(icon, 24)}</span>` +
+        `<span class="fc-t"><span class="seg">${segSVG(String(r(x.max)), 16)}</span><span class="seg soft">${segSVG(String(r(x.min)), 13)}</span></span></div>`;
       return `<div class="fc-day${x.d === today ? ' today' : ''}"><span class="fc-name">${name}</span>${svgIcon(icon, 20, sky ? '#fff' : FC_COLORS[icon])}` +
         `<span class="fc-txt">${short}</span><span class="fc-t"><b>${r(x.max)}°</b> <span>${r(x.min)}°</span></span></div>`;
     }).join('');
@@ -744,7 +924,8 @@ function isDaylight() {
 }
 function applyTheme() {
   const t = themePref === 'auto' ? (isDaylight() ? 'sky' : 'dark') : themePref;
-  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky'); document.body.classList.add(t); syncRain(); }
+  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky', 'lcd'); document.body.classList.add(t); syncRain(); }
+  document.body.classList.toggle('lcd-neg', t === 'lcd' && !isDaylight());   // LCD de noche: pantalla negativa
   $$('#menu [data-theme]').forEach(b => b.classList.toggle('sel', b.dataset.theme === themePref));
 }
 /* ---------- Cielo: 4 colores del degradado según el momento del día, mezclados minuto a minuto ---------- */
@@ -1347,6 +1528,7 @@ if (DEMO) {
 }
 
 /* ---------- Arranque ---------- */
+$$('[data-pixicon]').forEach(el => { el.innerHTML = pixSVG(el.dataset.pixicon, +el.dataset.size); });
 applyLang();
 setInterval(tick, 1000);
 loadWeather(); setInterval(loadWeather, 15 * 60000);
