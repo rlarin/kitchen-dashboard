@@ -2,7 +2,7 @@
 
 Una página web que convierte un teléfono o una tablet vieja en una pantalla para la cocina. Se usa en horizontal, se instala como app a pantalla completa y no necesita servidor propio: se publica gratis con GitHub Pages.
 
-**Ejemplo en vivo:** [rlarin.github.io/kitchen-dashboard](https://rlarin.github.io/kitchen-dashboard/) · [con datos de ejemplo](https://rlarin.github.io/kitchen-dashboard/?demo) · [tema cielo con lluvia al atardecer](https://rlarin.github.io/kitchen-dashboard/?demo&theme=sky&at=17:00&wx=rain)
+**Ejemplo en vivo:** [rlarin.github.io/kitchen-dashboard](https://rlarin.github.io/kitchen-dashboard/) · [con datos de ejemplo](https://rlarin.github.io/kitchen-dashboard/?demo) · [tema cielo con lluvia al atardecer](https://rlarin.github.io/kitchen-dashboard/?demo&theme=sky&at=17:00&wx=rain) · [in English](https://rlarin.github.io/kitchen-dashboard/?demo&lang=en) · [in het Nederlands](https://rlarin.github.io/kitchen-dashboard/?demo&lang=nl)
 
 ## Qué muestra
 
@@ -14,6 +14,7 @@ Una página web que convierte un teléfono o una tablet vieja en una pantalla pa
 - Dos temas, oscuro y **cielo**, o automático según el sol. El tema cielo es un degradado que sigue la hora del día (amanecer, día, atardecer, noche con estrellas) y el clima actual (nubes, lluvia, nieve, niebla, tormenta).
 - **Standby:** tras unos minutos sin uso, fotos a pantalla completa (fotos del día de Bing, cuadros de museos en dominio público o un álbum compartido de iCloud) con hora y clima.
 - **Modo noche:** de noche el standby es un reloj tenue.
+- **Idiomas:** español, inglés y neerlandés. Toma el idioma del dispositivo y se puede cambiar en el menú.
 
 ## Archivos
 
@@ -101,6 +102,7 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `PLACE` | Nombre de la ciudad que se muestra | `'Heerlen'` |
 | `LAT`, `LON` | Coordenadas para el clima (buscalas en Google Maps o en [open-meteo.com](https://open-meteo.com)) | Heerlen |
 | `TIMEZONE` | Zona horaria del clima, en formato IANA | `'Europe/Amsterdam'` |
+| `LANG` | Idioma: `'es'`, `'en'`, `'nl'` o `'auto'` (el del dispositivo; si no es ninguno de los tres, inglés). Lo que se elija en el menú tiene prioridad | `'auto'` |
 | `NEWS_URL` | URL de tu worker (noticias y fotos de iCloud). Vacío = sin noticias | el worker del ejemplo |
 | `NEWS_LABEL` | Etiqueta antes del nombre del medio | `'Cuba'` |
 | `NEWS_ROTATE_SECONDS` | Cada cuánto rota la noticia | 30 |
@@ -116,7 +118,7 @@ Si dejás `NEWS_URL` apuntando al worker del ejemplo, vas a ver sus noticias. Pa
 
 Para cambiar el nombre y el ícono de la app instalada, editá `manifest.webmanifest`, `icon-192.png` e `icon-512.png`.
 
-Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático) y de qué fuentes salen las imágenes del standby. Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El dispositivo recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
+Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático), el idioma y de qué fuentes salen las imágenes del standby. Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El dispositivo recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
 
 ## Cómo se comporta
 
@@ -135,6 +137,7 @@ Con `?demo` la página usa datos de ejemplo y se le pueden agregar parámetros:
 | Parámetro | Qué hace | Ejemplo |
 |---|---|---|
 | `theme` | Tema: `dark`, `sky` o `auto` | `?demo&theme=sky` |
+| `lang` | Idioma: `es`, `en` o `nl` (también funciona sin `demo`) | `?demo&lang=nl` |
 | `at` | Simula una hora del día | `?demo&theme=sky&at=07:45` |
 | `wx` | Simula el clima en el tema cielo: `clear`, `partly`, `cloudy`, `fog`, `drizzle`, `rain`, `heavy`, `snow` o `storm` | `?demo&theme=sky&wx=snow` |
 | `standby` | Muestra el standby (`standby=night` para el modo noche) | `?demo&standby` |
