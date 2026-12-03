@@ -41,6 +41,42 @@
   #layout-sky .sky-stars { position: absolute; left: 0; top: 0; width: 1.5px; height: 1.5px; border-radius: 50%; opacity: var(--stars, 0); }
   #layout-sky .sky-sun { position: absolute; width: 460px; height: 460px; margin: -230px 0 0 -230px; border-radius: 50%; left: var(--sun-x, 380px); top: var(--sun-y, 460px); opacity: var(--sun-o, 0);
     background: radial-gradient(circle, var(--sun-c, #FFD6A0) 0%, rgba(255, 170, 120, 0.32) 35%, transparent 68%); }
+  /* Clima en el cielo: nubes, lluvia, nieve, niebla y relámpagos. Solo se animan transform y opacity (las hace la GPU). */
+  #layout-sky .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #layout-sky .fx > * { position: absolute; display: none; }
+  #layout-sky .fx i { position: absolute; display: block; left: 0; right: 0; top: -160px; bottom: -20px; will-change: transform; animation: sky-fall var(--t) linear infinite; }
+  #layout-sky .fx-clouds { left: 0; top: 0; height: 100%; opacity: var(--cloud-o, 0); will-change: transform; animation: sky-drift var(--d) linear infinite; }
+  #layout-sky .fx-clouds.a { --d: 260s; --dx: -760px; width: 1520px; background-size: 760px 360px;
+    background-image: radial-gradient(ellipse 170px 46px at 110px 64px, var(--cloud), transparent 70%), radial-gradient(ellipse 120px 34px at 200px 92px, var(--cloud), transparent 70%),
+      radial-gradient(ellipse 210px 54px at 470px 40px, var(--cloud), transparent 70%), radial-gradient(ellipse 140px 38px at 610px 150px, var(--cloud), transparent 70%),
+      radial-gradient(ellipse 180px 44px at 330px 210px, var(--cloud), transparent 70%); }
+  #layout-sky .fx-clouds.b { --d: 170s; --dx: -950px; width: 1900px; background-size: 950px 360px; opacity: calc(var(--cloud-o, 0) * 0.8);
+    background-image: radial-gradient(ellipse 240px 60px at 260px 130px, var(--cloud), transparent 70%), radial-gradient(ellipse 150px 40px at 700px 90px, var(--cloud), transparent 70%),
+      radial-gradient(ellipse 260px 66px at 820px 270px, var(--cloud), transparent 70%), radial-gradient(ellipse 160px 42px at 80px 300px, var(--cloud), transparent 70%); }
+  #layout-sky .fx-fog { left: 0; top: 0; height: 100%; width: 1520px; --d: 110s; --dx: -760px; background-size: 760px 360px; will-change: transform; animation: sky-drift var(--d) linear infinite;
+    background-image: radial-gradient(ellipse 340px 70px at 180px 250px, rgba(255, 255, 255, 0.34), transparent 70%), radial-gradient(ellipse 300px 60px at 560px 300px, rgba(255, 255, 255, 0.3), transparent 70%),
+      radial-gradient(ellipse 380px 80px at 420px 170px, rgba(255, 255, 255, 0.22), transparent 70%), radial-gradient(ellipse 260px 56px at 720px 210px, rgba(255, 255, 255, 0.26), transparent 70%); }
+  #layout-sky .fx-rain { inset: -40px -110px; transform: rotate(13deg); }
+  #layout-sky .fx-rain .far { --t: 0.85s; --tile: 90px; opacity: 0.38; }
+  #layout-sky .fx-rain .near { --t: 0.55s; --tile: 140px; opacity: 0.42; }
+  #layout-sky .fx-snow { inset: -20px -30px; animation: sky-sway 6s ease-in-out infinite alternate; will-change: transform; }
+  #layout-sky .fx-snow .far { --t: 13s; --tile: 100px; opacity: 0.6; }
+  #layout-sky .fx-snow .near { --t: 8s; --tile: 150px; opacity: 0.85; }
+  #layout-sky .fx-flash { inset: 0; background: #fff; opacity: 0; animation: sky-flash 9s linear infinite; }
+  #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-rain, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
+  #layout-sky.wx-drizzle .fx-rain .near { display: none; }
+  #layout-sky.wx-drizzle .fx-rain .far { opacity: 0.3; }
+  #layout-sky.wx-heavy .fx-rain .far { opacity: 0.55; --t: 0.7s; }
+  #layout-sky.wx-heavy .fx-rain .near { opacity: 0.6; --t: 0.45s; }
+  /* Con algo animado detrás, el desenfoque del vidrio se recalcularía en cada cuadro: se apaga y el vidrio queda algo más opaco */
+  #layout-sky.wx-anim .glass, #layout-sky.wx-anim .app { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #layout-sky.wx-anim { --glass: rgba(255, 255, 255, 0.15); }
+  #layout-sky.wx-rain, #layout-sky.wx-snow { --glass: rgba(18, 26, 46, 0.3); }   /* con gotas o copos detrás, vidrio ahumado para leer bien */
+  body.covered #layout-sky .fx { display: none; }   /* tapado por el standby: no se dibuja nada */
+  @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
+  @keyframes sky-drift { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
+  @keyframes sky-sway { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+  @keyframes sky-flash { 0%, 90%, 100% { opacity: 0; } 90.6% { opacity: 0.32; } 91.4% { opacity: 0.04; } 92.4% { opacity: 0.24; } 94% { opacity: 0; } }
   #layout-sky .sky-col { position: relative; display: flex; flex-direction: column; min-width: 0; }
   #layout-sky .glass { background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 18px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   #layout-sky .soft { opacity: 0.8; }
@@ -176,6 +212,8 @@
   <!-- ===================== TEMA CIELO: el degradado sigue la hora del día ===================== -->
   <div class="layout" id="layout-sky">
     <div class="sky-bg"></div><div class="sky-stars"></div><div class="sky-sun"></div>
+    <div class="fx"><div class="fx-clouds a"></div><div class="fx-clouds b"></div><div class="fx-fog"></div>
+      <div class="fx-rain"><i class="far"></i><i class="near"></i></div><div class="fx-snow"><i class="far"></i><i class="near"></i></div><div class="fx-flash"></div></div>
     <div class="sky-col" style="flex: 1 1 auto; justify-content: center">
       <div data-k="weekdayUpper" class="soft" style="font-size: 12px; letter-spacing: 3px">JUEVES</div>
       <div data-k="time" style="font-size: 116px; font-weight: 200; line-height: 0.9; letter-spacing: -6px; margin: 4px 0 6px -4px">14:07</div>
@@ -421,7 +459,7 @@ async function loadWeather() {
     if (DEMO) d = DEMO_WEATHER;
     else {
       const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.LAT + '&longitude=' + CONFIG.LON +
-        '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+        '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,cloud_cover' +
         '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset' +
         '&minutely_15=precipitation&forecast_minutely_15=8' +
         '&timezone=' + encodeURIComponent(CONFIG.TIMEZONE) + '&forecast_days=8&wind_speed_unit=kmh';
@@ -432,7 +470,7 @@ async function loadWeather() {
     const dl = d.daily;
     state.weather = {
       temp: d.current.temperature_2m, feels: d.current.apparent_temperature, code: d.current.weather_code,
-      isDay: d.current.is_day, wind: d.current.wind_speed_10m,
+      isDay: d.current.is_day, wind: d.current.wind_speed_10m, clouds: d.current.cloud_cover,
       sunrise: dl.sunrise[0], sunset: dl.sunset[0],
       days: dl.time.map((t, i) => ({ d: t, code: dl.weather_code[i], max: dl.temperature_2m_max[i], min: dl.temperature_2m_min[i] })),
       rain: (d.minutely_15 && d.minutely_15.precipitation || []).slice(0, 8), at: Date.now()
@@ -622,28 +660,75 @@ const SKY = {
   dusk:    ['#0F1538', '#2E2766', '#6B3A74', '#B5605E']
 };
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
-const mixHex = (a, b, t) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+const mixRGB = (A, B, t) => A.map((v, i) => v + (B[i] - v) * t);
+const css = c => `rgb(${c.map(v => Math.round(Math.max(0, Math.min(255, v)))).join(',')})`;
+const mixHex = (a, b, t) => css(mixRGB(rgb(a), rgb(b), t));
 const clamp01 = v => Math.max(0, Math.min(1, v));
+/* Cuánto tapa el clima actual: gris (0 a 1), nubes (0 a 1) y qué se anima (lluvia, nieve, niebla, tormenta) */
+function skyWeather() {
+  const w = state.weather;
+  if (!w) return { gray: 0, clouds: 0, fx: '', light: false, dark: 0 };
+  const c = Number(w.code);
+  const CC = { 0: 5, 1: 20, 2: 50, 3: 95 };   // si la copia guardada no trae nubosidad, se estima por el código
+  const cc = w.clouds != null ? w.clouds : (c in CC ? CC[c] : 90);
+  let gray = clamp01((cc - 25) / 75) * 0.55, fx = '', light = false, dark = 0;
+  if (c === 45 || c === 48) { gray = Math.max(gray, 0.75); fx = 'fog'; light = true; }
+  else if (c >= 51 && c <= 57) { gray = Math.max(gray, 0.7); fx = 'drizzle'; }
+  else if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) { const heavy = c === 65 || c === 82; gray = Math.max(gray, heavy ? 0.9 : 0.8); fx = heavy ? 'heavy' : 'rain'; dark = heavy ? 0.15 : 0.05; }
+  else if ((c >= 71 && c <= 77) || c === 85 || c === 86) { gray = Math.max(gray, 0.7); fx = 'snow'; light = true; }
+  else if (c >= 95) { gray = 0.95; fx = 'storm'; dark = 0.3; }
+  return { gray, clouds: clamp01(cc / 100), fx, light, dark };
+}
 function updateSky() {
   const el = $('#layout-sky'); if (!el) return;
   const n = clockNow(), m = n.getHours() * 60 + n.getMinutes(), [sr, ss] = sunTimes();
   const T = [[sr - 100, 'night'], [sr - 40, 'dawn'], [sr + 20, 'morning'], [sr + 110, 'day'], [ss - 130, 'day'],
              [ss - 60, 'golden'], [ss - 5, 'sunset'], [ss + 40, 'dusk'], [ss + 100, 'night']];
   const i = T.findIndex(p => m < p[0]);
-  let pal = SKY.night;
-  if (i > 0) { const [t0, a] = T[i - 1], [t1, b] = T[i]; pal = SKY[a].map((c, j) => mixHex(c, SKY[b][j], (m - t0) / (t1 - t0))); }
-  pal.forEach((c, j) => el.style.setProperty(`--s${j + 1}`, c));
-  // Estrellas: de noche, se apagan al amanecer y aparecen al anochecer
-  el.style.setProperty('--stars', (m < sr - 40 ? clamp01((sr - 40 - m) / 60) : clamp01((m - ss - 40) / 60)).toFixed(2));
-  // Sol: un resplandor que sale abajo a la izquierda, sube y se pone abajo a la derecha
+  let pal = SKY.night.map(rgb);
+  if (i > 0) { const [t0, a] = T[i - 1], [t1, b] = T[i]; pal = SKY[a].map((c, j) => mixRGB(rgb(c), rgb(SKY[b][j]), (m - t0) / (t1 - t0))); }
+  // El clima apaga los colores hacia un gris (claro con niebla o nieve) y oscurece con lluvia fuerte o tormenta.
+  // Queda un poco del color de la hora, así un atardecer nublado sigue siendo cálido.
+  const wx = skyWeather();
+  pal = pal.map(c => {
+    const L = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], g = wx.light ? Math.min(L * 0.7 + 62, 200) : L * 0.88;
+    return mixRGB(c, [g * 0.96, g, g * 1.07], wx.gray * 0.8).map(v => v * (1 - wx.dark));
+  });
+  pal.forEach((c, j) => el.style.setProperty(`--s${j + 1}`, css(c)));
+  // Estrellas: de noche, se apagan al amanecer y aparecen al anochecer; las nubes las tapan
+  const night = m < sr - 40 ? clamp01((sr - 40 - m) / 60) : clamp01((m - ss - 40) / 60);
+  el.style.setProperty('--stars', (night * (wx.fx ? 0 : 1 - clamp01(wx.clouds / 0.6))).toFixed(2));
+  // Sol: un resplandor que sale abajo a la izquierda, sube y se pone abajo a la derecha; con nubes se ve apenas
   const p = (m - sr) / (ss - sr);
   const e = p < 0 ? p * 2 : p > 1 ? (1 - p) * 2 : Math.sin(Math.PI * p);   // altura: 1 al mediodía, negativa bajo el horizonte
-  const o = e < -0.24 ? 0 : (0.9 - 0.5 * Math.max(e, 0)) * (e < 0 ? 1 + e / 0.24 : 1);
+  const o = (e < -0.24 ? 0 : (0.9 - 0.5 * Math.max(e, 0)) * (e < 0 ? 1 + e / 0.24 : 1)) * (1 - wx.gray * 0.9);
   el.style.setProperty('--sun-x', `${Math.round(110 + 540 * Math.max(-0.1, Math.min(1.1, p)))}px`);
   el.style.setProperty('--sun-y', `${Math.round(390 - 280 * Math.max(e, -0.3))}px`);
   el.style.setProperty('--sun-o', o.toFixed(2));
   el.style.setProperty('--sun-c', mixHex('#FFC890', '#FFF3D6', clamp01(e)));
+  // Nubes que pasan: blancas de día, gris azulado de noche; más opacas cuanto más cubierto
+  const showClouds = wx.clouds >= 0.25 && wx.fx !== 'fog';
+  el.style.setProperty('--cloud-o', showClouds ? (0.24 + 0.42 * wx.clouds).toFixed(2) : '0');
+  el.style.setProperty('--cloud', `rgba(${night > 0.5 ? '150,160,190,0.5' : wx.gray > 0.6 ? '225,230,238,0.75' : '255,255,255,0.85'})`);
+  const fxClass = { drizzle: 'wx-rain wx-drizzle', rain: 'wx-rain', heavy: 'wx-rain wx-heavy', storm: 'wx-rain wx-heavy wx-storm', snow: 'wx-snow', fog: 'wx-fog' }[wx.fx] || '';
+  const classes = new Set(fxClass.split(' ').filter(Boolean));
+  if (showClouds) classes.add('wx-clouds');
+  if (showClouds || wx.fx) classes.add('wx-anim');
+  ['wx-clouds', 'wx-anim', 'wx-rain', 'wx-drizzle', 'wx-heavy', 'wx-storm', 'wx-snow', 'wx-fog'].forEach(k => el.classList.toggle(k, classes.has(k)));
 }
+/* Texturas de gotas y copos: un SVG chico que se repite (las posiciones son fijas, pseudoaleatorias) */
+function fxTile(size, count, seed, drop) {
+  const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  let shapes = '';
+  for (let k = 0; k < count; k++) {
+    const x = (rand() * size).toFixed(1), y = (rand() * (size - 24) + 2).toFixed(1);
+    shapes += drop ? `<line x1="${x}" y1="${y}" x2="${x}" y2="${(+y + 12 + rand() * 10).toFixed(1)}" stroke="#fff" stroke-width="${(0.8 + rand() * 0.6).toFixed(1)}" stroke-linecap="round" opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`
+                   : `<circle cx="${x}" cy="${y}" r="${(1.2 + rand() * 1.6).toFixed(1)}" fill="#fff" opacity="${(0.6 + rand() * 0.4).toFixed(2)}"/>`;
+  }
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${shapes}</svg>`)}")`;
+}
+[['.fx-rain .far', 90, 9, 3, true], ['.fx-rain .near', 140, 8, 11, true], ['.fx-snow .far', 100, 9, 5, false], ['.fx-snow .near', 150, 8, 13, false]]
+  .forEach(([sel, size, count, seed, drop]) => { const e = $('#layout-sky ' + sel); e.style.backgroundImage = fxTile(size, count, seed, drop); e.style.backgroundSize = `${size}px ${size}px`; });
 (function makeStars() {   // posiciones fijas (pseudoaleatorias) para que no salten al recargar
   let seed = 7; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sh = Array.from({ length: 46 }, () => `${Math.round(rand() * 760)}px ${Math.round(rand() * 240)}px 0 ${rand() < 0.15 ? 1 : 0}px rgba(255,255,255,${(0.35 + rand() * 0.5).toFixed(2)})`);
@@ -874,12 +959,14 @@ function checkStandbyMode(force) {
   if (!force && wantNight === isNightShown && ($('#standby').classList.contains('show') || isNightShown)) return;
   $('#night').classList.toggle('show', wantNight);
   $('#standby').classList.toggle('show', !wantNight);
+  document.body.classList.add('covered');
   clearInterval(artTimer);
   if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * 60000); }
 }
 function exitStandby() {
   standbyOn = false; clearInterval(artTimer);
   $('#standby').classList.remove('show'); $('#night').classList.remove('show');
+  document.body.classList.remove('covered');
   resetIdle();
 }
 function resetIdle() {
@@ -929,7 +1016,7 @@ async function requestWakeLock() {
 document.addEventListener('pointerdown', () => { if (!wakeLock || wakeLock.released) requestWakeLock(); }, { once: false, passive: true });
 
 /* ---------- Datos de demo (abrir con ?demo) ---------- */
-const DEMO_WEATHER = { current: { temperature_2m: 7.2, apparent_temperature: 4.1, weather_code: 61, is_day: 1, wind_speed_10m: 18 },
+const DEMO_WEATHER = { current: { temperature_2m: 7.2, apparent_temperature: 4.1, weather_code: 61, is_day: 1, wind_speed_10m: 18, cloud_cover: 100 },
   daily: { time: Array.from({ length: 8 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return ymd(d); }),
     weather_code: [61, 3, 2, 0, 80, 71, 45, 1], temperature_2m_max: [9.1, 8, 10, 11.4, 7, 2, 4, 6], temperature_2m_min: [2.8, 3, 4, 1, 2, -3, -1, 0],
     sunrise: ['2026-12-03T08:24'], sunset: ['2026-12-03T16:31'] },
@@ -941,6 +1028,9 @@ const DEMO_NEWS = [
 if (DEMO) {
   const p = new URLSearchParams(location.search);
   if (p.get('theme')) themePref = p.get('theme');
+  // ?demo&wx=clear|partly|cloudy|fog|drizzle|rain|heavy|snow|storm para ver el cielo con cada clima
+  const WX = { clear: [0, 5], partly: [2, 45], cloudy: [3, 95], fog: [45, 100], drizzle: [53, 90], rain: [63, 100], heavy: [65, 100], snow: [73, 100], storm: [95, 100] }[p.get('wx')];
+  if (WX) { DEMO_WEATHER.current.weather_code = WX[0]; DEMO_WEATHER.current.cloud_cover = WX[1]; }
   if (p.has('standby')) setTimeout(() => { standbyOn = true; $('#night').classList.toggle('show', p.get('standby') === 'night'); $('#standby').classList.toggle('show', p.get('standby') !== 'night'); nextArt(); }, 50);
   if (p.has('menu')) setTimeout(() => $('#menu').classList.add('open'), 50);
 }
