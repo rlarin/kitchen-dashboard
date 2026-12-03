@@ -2,7 +2,7 @@
 
 Una página web que convierte un teléfono o una tablet vieja en una pantalla para la cocina. Se usa en horizontal, se instala como app a pantalla completa y no necesita servidor propio: se publica gratis con GitHub Pages.
 
-**Ejemplo en vivo:** [rlarin.github.io/kitchen-dashboard](https://rlarin.github.io/kitchen-dashboard/) · [con datos de ejemplo](https://rlarin.github.io/kitchen-dashboard/?demo) · [tema cielo con lluvia al atardecer](https://rlarin.github.io/kitchen-dashboard/?demo&theme=sky&at=17:00&wx=rain) · [in English](https://rlarin.github.io/kitchen-dashboard/?demo&lang=en) · [in het Nederlands](https://rlarin.github.io/kitchen-dashboard/?demo&lang=nl)
+**Ejemplo en vivo:** [rlarin.github.io/kitchen-dashboard](https://rlarin.github.io/kitchen-dashboard/) · [con datos de ejemplo](https://rlarin.github.io/kitchen-dashboard/?demo) · [tema cielo con lluvia al atardecer](https://rlarin.github.io/kitchen-dashboard/?demo&theme=sky&at=17:00&wx=rain) · [tema LCD](https://rlarin.github.io/kitchen-dashboard/?demo&theme=lcd&at=12:00) · [in English](https://rlarin.github.io/kitchen-dashboard/?demo&lang=en) · [in het Nederlands](https://rlarin.github.io/kitchen-dashboard/?demo&lang=nl)
 
 ## Qué muestra
 
@@ -11,7 +11,7 @@ Una página web que convierte un teléfono o una tablet vieja en una pantalla pa
 - Noticias de los medios que elijas (por RSS), que rotan solas y se cambian deslizando.
 - Accesos a apps (por defecto YouTube y Claude).
 - Porcentaje de batería (Android).
-- Dos temas, oscuro y **cielo**, o automático según el sol. El tema cielo es un degradado que sigue la hora del día (amanecer, día, atardecer, noche con estrellas) y el clima actual (nubes, lluvia, nieve, niebla, tormenta).
+- Tres temas, oscuro, **cielo** y **LCD**, o automático según el sol. El tema cielo es un degradado que sigue la hora del día (amanecer, día, atardecer, noche con estrellas) y el clima actual (nubes, lluvia, nieve, niebla, tormenta). El tema LCD imita la pantalla de un reloj digital.
 - **Standby:** tras unos minutos sin uso, fotos a pantalla completa (fotos del día de Bing, cuadros de museos en dominio público o un álbum compartido de iCloud) con hora y clima.
 - **Modo noche:** de noche el standby es un reloj tenue.
 - **Idiomas:** español, inglés y neerlandés. Toma el idioma del dispositivo y se puede cambiar en el menú.
@@ -118,13 +118,14 @@ Si dejás `NEWS_URL` apuntando al worker del ejemplo, vas a ver sus noticias. Pa
 
 Para cambiar el nombre y el ícono de la app instalada, editá `manifest.webmanifest`, `icon-192.png` e `icon-512.png`.
 
-Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático), el idioma y de qué fuentes salen las imágenes del standby. Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El dispositivo recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
+Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo, LCD o automático), el idioma y de qué fuentes salen las imágenes del standby. Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El dispositivo recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
 
 ## Cómo se comporta
 
 - **Standby:** a los `IDLE_MINUTES` minutos sin tocar (o con el botón de standby) aparece una foto o un cuadro a pantalla completa con hora, fecha y clima. Las fotos de Bing (16:9) llenan toda la pantalla; los cuadros se muestran enteros, con un fondo difuminado a los lados. Tocás y vuelve el dashboard.
 - **Otras apps:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
 - **Tema cielo:** el degradado sigue la salida y la puesta del sol en tu ubicación, con un resplandor de sol que sale, sube y se pone. Con nubes el cielo se apaga hacia un gris y pasan nubes; con nieve o niebla se ven copos o bancos de niebla; con tormenta, relámpagos. La lluvia se dibuja gota por gota: las cercanas son más largas, rápidas y claras, el viento real las inclina, salpican sobre el borde de las tarjetas y en el vidrio aparecen gotas que se juntan y escurren. La cantidad de gotas sigue los milímetros previstos para los próximos 15 minutos. La lluvia corre a 30 cuadros por segundo; si el dispositivo no llega, baja sola la resolución (y después la cantidad de gotas) y lo recuerda, y en cada carga de la página prueba un nivel más arriba. Las animaciones no corren bajo el standby ni con el tema oscuro. Si el dispositivo tiene activado *Quitar animaciones* en accesibilidad, el clima se muestra quieto.
+- **Tema LCD:** dígitos de 7 segmentos con los segmentos apagados apenas visibles, segundos y dos puntos que parpadean, íconos pixelados y textos en matriz de puntos. Entre la salida y la puesta del sol es un LCD gris verdoso; de noche pasa a pantalla negativa, con segmentos verdes sobre negro.
 - **Tema automático:** cielo entre la salida y la puesta del sol, oscuro el resto.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
 - **Batería:** el porcentaje se ve arriba a la derecha del dashboard, arriba a la izquierda en el standby y junto a la fecha en el modo noche. Muestra un rayo mientras carga y se pone rojo por debajo del 20%.
@@ -136,7 +137,7 @@ Con `?demo` la página usa datos de ejemplo y se le pueden agregar parámetros:
 
 | Parámetro | Qué hace | Ejemplo |
 |---|---|---|
-| `theme` | Tema: `dark`, `sky` o `auto` | `?demo&theme=sky` |
+| `theme` | Tema: `dark`, `sky`, `lcd` o `auto` | `?demo&theme=lcd` |
 | `lang` | Idioma: `es`, `en` o `nl` (también funciona sin `demo`) | `?demo&lang=nl` |
 | `at` | Simula una hora del día | `?demo&theme=sky&at=07:45` |
 | `wx` | Simula el clima en el tema cielo: `clear`, `partly`, `cloudy`, `fog`, `drizzle`, `rain`, `heavy`, `snow` o `storm` | `?demo&theme=sky&wx=snow` |
