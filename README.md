@@ -1,6 +1,6 @@
 # Dashboard de cocina (P20 Lite)
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, pronóstico de la semana, noticias de Cuba, porcentaje de batería y accesos a YouTube y Claude. Tiene dos temas (oscuro y cielo, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
 
 ## Archivos
 
@@ -73,7 +73,6 @@ Ajustes recomendados:
 2. La página detecta iOS sola y usa otros links para las apps:
    - **YouTube:** abre la app con `youtube://`.
    - **Claude:** abre claude.ai.
-   - **Alarmas y Timer:** iOS no permite abrir el Reloj directo, así que usan la app **Atajos**. Creá dos atajos con la acción **Abrir app > Reloj** y llamalos exactamente **Alarmas** y **Timer**.
 3. En iOS, una web instalada a veces abre los links dentro de su propia ventana en vez de saltar a la app. Eso depende de iOS y no se puede controlar desde la página.
 
 ## 4. Configuración
@@ -91,13 +90,15 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `APPS` | Links que abren cada app en Android | ver abajo |
 | `APPS_IOS` | Links que abren cada app en iPhone/iPad | ver arriba |
 
-Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, claro o automático) y de qué fuentes salen las imágenes del standby (Bing y/o museos). Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El teléfono recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
+Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático) y de qué fuentes salen las imágenes del standby (Bing y/o museos). Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El teléfono recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
 
 ## Cómo se comporta
 
 - **Standby:** a los 2 minutos sin tocar (o con el botón de standby) aparece una foto o un cuadro a pantalla completa con hora, fecha y clima. Las fotos de Bing (16:9) llenan toda la pantalla; los cuadros se muestran enteros, sin recortar, con un fondo difuminado a los lados. Tocás y vuelve el dashboard.
 - **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
-- **Tema automático:** claro entre la salida y la puesta del sol en Heerlen, oscuro el resto.
+- **Tema cielo:** el fondo es un degradado que sigue la hora del día según la salida y la puesta del sol en Heerlen: amanecer rosado, cielo azul de día, atardecer naranja y violeta, y noche con estrellas. Un resplandor de sol sale, sube y se pone. Para verlo a cualquier hora: `index.html?demo&theme=sky&at=17:00`.
+- **Tema automático:** cielo entre la salida y la puesta del sol, oscuro el resto.
+- **Pronóstico:** los dos temas muestran los próximos 7 días (desde hoy) con ícono, condición (soleado, nublado, lluvia, etc.) y máxima y mínima, de Open-Meteo.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
 - **Batería:** el porcentaje se ve arriba a la derecha del dashboard, arriba a la izquierda en el standby y junto a la fecha en el modo noche. Muestra un rayo mientras carga y se pone rojo por debajo del 20%.
 - **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
@@ -106,7 +107,6 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 
 - **Alarmas:** una página web no puede leer las alarmas del teléfono. Por eso `ALARM` es un texto fijo.
 - **Reinicio del teléfono:** la app no se abre sola después de reiniciar. Para eso hace falta Fully Kiosk Browser (con licencia).
-- **Accesos a Alarmas y Timer:** usan los accesos estándar de Android. Si el reloj de Huawei no responde, cambiá el link en `APPS` por `intent:#Intent;package=com.android.deskclock;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`.
 - **Batería en iPhone/iPad:** iOS no deja que las páginas web lean la batería, así que ahí el indicador no aparece.
 - **Claude:** si la app no está instalada, abre claude.ai en el navegador.
 
