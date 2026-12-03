@@ -551,9 +551,9 @@ const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfo
 const APP_LINKS = IS_IOS ? CONFIG.APPS_IOS : CONFIG.APPS;
 $$('[data-app]').forEach(a => { a.href = APP_LINKS[a.dataset.app] || '#'; });
 
-/* ---------- Standby: cuadros de varios museos (todo dominio público) ---------- */
+/* ---------- Standby: fotos panorámicas de Bing y cuadros de museos (dominio público) ---------- */
 let idleTimer = null, artTimer = null, standbyOn = false;
-const art = { pool: [], loading: false, metIds: null };
+const art = { pool: [], loading: false, metIds: null, bing: null };
 function isNight() {
   const h = new Date().getHours();
   return CONFIG.NIGHT_START_HOUR > CONFIG.NIGHT_END_HOUR
@@ -565,8 +565,21 @@ const shuffle = a => a.sort(() => Math.random() - 0.5);
 const isLandscape = (w, h) => w && h && w >= h * 1.15;
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
-/* Cada fuente devuelve una lista de { src, fallback, title, artist, date, check } */
+/* Cada fuente devuelve una lista de { src, fallback, title, artist, date, check, fit, license }
+   fit: 'cover' llena la pantalla recortando un poco (fotos); por defecto 'contain' (los cuadros no se recortan) */
 const ART_SOURCES = [
+  { id: 'bing', name: 'Bing', note: 'Fotos 16:9 a pantalla completa', async batch() {
+      if (!art.bing) {   // archivo del repo github.com/niumoo/bing-wallpaper: ~2100 fotos desde 2021, se actualiza a diario
+        const r = await fetch('https://raw.githubusercontent.com/niumoo/bing-wallpaper/main/bing-wallpaper.md');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        art.bing = [...(await r.text()).matchAll(/\[([^\]]+?)\s*\(©\s*([^)]+)\)\]\(https:\/\/[^)]*?id=(OHR\.[^&)]+?_EN-US\d+)_UHD\.jpg/g)]
+          .map(m => ({ title: m[1], artist: '© ' + m[2], id: m[3] }));
+      }
+      return Array.from({ length: 8 }, () => art.bing[rnd(art.bing.length)]).filter(Boolean)
+        .map(b => ({ src: `https://www.bing.com/th?id=${b.id}_1920x1080.jpg`,
+          fallback: `https://www.bing.com/th?id=${b.id}_UHD.jpg&w=1920&h=1080&rs=1&c=4`,
+          title: b.title, artist: b.artist, fit: 'cover', license: 'foto del día' }));
+  } },
   { id: 'aic', name: 'Art Institute of Chicago', note: 'Chicago', async batch() {
       const total = store.get('artTotal', 2000);
       const page = 1 + rnd(Math.max(1, Math.min(100, Math.floor(total / 40))));
@@ -650,10 +663,10 @@ async function nextArt(tries = 0) {
   const img = $('#artImg');
   img.classList.remove('on');
   setTimeout(() => {
-    img.src = src; $('#artBg').style.backgroundImage = `url("${src}")`;
+    img.src = src; img.style.objectFit = a.fit || 'contain'; $('#artBg').style.backgroundImage = `url("${src}")`;
     $('#artTitle').textContent = a.title || '';
     $('#artArtist').textContent = [a.artist, a.date].filter(Boolean).join(', ');
-    $('#artCredit').textContent = `${a.credit} · dominio público`;
+    $('#artCredit').textContent = `${a.credit} · ${a.license || 'dominio público'}`;
     img.classList.add('on');
   }, 600);
 }
