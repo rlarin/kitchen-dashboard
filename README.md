@@ -1,6 +1,6 @@
 # Dashboard de cocina (P20 Lite)
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube y Claude. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
 
 ## Archivos
 
@@ -73,7 +73,6 @@ Ajustes recomendados:
 2. La página detecta iOS sola y usa otros links para las apps:
    - **YouTube:** abre la app con `youtube://`.
    - **Claude:** abre claude.ai.
-   - **Alarmas y Timer:** iOS no permite abrir el Reloj directo, así que usan la app **Atajos**. Creá dos atajos con la acción **Abrir app > Reloj** y llamalos exactamente **Alarmas** y **Timer**.
 3. En iOS, una web instalada a veces abre los links dentro de su propia ventana en vez de saltar a la app. Eso depende de iOS y no se puede controlar desde la página.
 
 ## 4. Configuración
@@ -106,7 +105,6 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 
 - **Alarmas:** una página web no puede leer las alarmas del teléfono. Por eso `ALARM` es un texto fijo.
 - **Reinicio del teléfono:** la app no se abre sola después de reiniciar. Para eso hace falta Fully Kiosk Browser (con licencia).
-- **Accesos a Alarmas y Timer:** usan los accesos estándar de Android. Si el reloj de Huawei no responde, cambiá el link en `APPS` por `intent:#Intent;package=com.android.deskclock;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`.
 - **Batería en iPhone/iPad:** iOS no deja que las páginas web lean la batería, así que ahí el indicador no aparece.
 - **Claude:** si la app no está instalada, abre claude.ai en el navegador.
 

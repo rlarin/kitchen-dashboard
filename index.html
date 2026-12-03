@@ -26,21 +26,26 @@
   .clamp { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
 
   /* ---------- Tema oscuro (1e) ---------- */
-  #layout-dark { padding: 18px 22px 12px 40px; flex-direction: column; background-color: #0E1116; background-image: radial-gradient(circle at 0% 0%, rgba(245, 181, 68, 0.10), transparent 45%); color: #EDEFF2; font-family: Outfit, system-ui, sans-serif; }
+  #layout-dark { padding: 18px 22px 14px 40px; flex-direction: column; background-color: #0E1116; background-image: radial-gradient(circle at 0% 0%, rgba(245, 181, 68, 0.10), transparent 45%); color: #EDEFF2; font-family: Outfit, system-ui, sans-serif; }
   #layout-dark .muted { color: #9AA3AD; }
   #layout-dark .accent { color: #F5B544; }
   #layout-dark .rule-v { width: 1px; background: rgba(237, 239, 242, 0.12); margin: 8px 0; flex: 0 0 auto; }
   #layout-dark .rule-h { height: 1px; background: rgba(237, 239, 242, 0.12); }
-  #layout-dark .app { display: flex; align-items: center; gap: 9px; font-size: 14px; }
-  #layout-dark .app .ic { width: 40px; height: 40px; border-radius: 20px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid; }
+  #layout-dark .app { border: 1px solid rgba(237, 239, 242, 0.14); background: rgba(237, 239, 242, 0.04); font-size: 15px; }
+  #layout-dark .app .ic { width: 38px; height: 38px; border-radius: 19px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid; }
 
   /* ---------- Tema claro (1f) ---------- */
   #layout-light { padding: 14px 22px 12px 40px; flex-direction: column; gap: 8px; background: #F2F1EC; color: #111; font-family: 'Space Grotesk', system-ui, sans-serif; }
   #layout-light .muted { color: #5C5C58; }
   #layout-light .accent { color: #D63A1E; }
   #layout-light .label { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #5C5C58; }
-  #layout-light .app { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  #layout-light .app { border: 1px solid #C9C7BF; background: #fff; font-size: 15px; font-weight: 600; }
   #layout-light .app .ic { width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+
+  /* ---------- Accesos a apps (al pie de la columna de noticias) ---------- */
+  .apps { flex: 0 0 auto; display: flex; gap: 10px; }
+  .app { flex: 1 1 0; min-width: 0; height: 46px; box-sizing: border-box; border-radius: 23px; padding: 0 14px 0 4px; display: flex; align-items: center; gap: 10px; }
+  .app:active { opacity: 0.6; }
 
   /* ---------- Slider de noticias ---------- */
   .news-clip { position: relative; overflow: hidden; touch-action: pan-y; cursor: pointer; min-width: 0; }
@@ -108,44 +113,42 @@
       <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px">
         <div class="accent" style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; letter-spacing: 2.4px">
           <span style="width: 8px; height: 8px; border-radius: 4px; background: #F5B544"></span><span data-k="weekdayUpper">JUEVES</span></div>
-        <div data-k="time" style="font-size: 104px; font-weight: 200; line-height: 0.95; letter-spacing: -3px">14:07</div>
+        <div data-k="time" style="font-size: 124px; font-weight: 200; line-height: 0.95; letter-spacing: -4px">14:07</div>
         <div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap">
-          <div data-k="dateLong" style="font-size: 22px; font-weight: 300">3 de diciembre</div>
+          <div data-k="dateLong" style="font-size: 24px; font-weight: 300">3 de diciembre</div>
           <div data-show="alarm" class="muted" style="display: flex; align-items: center; gap: 5px; font-size: 13px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg>
             <span data-k="alarm"></span>
           </div>
         </div>
-        <div class="rule-h" style="margin: 10px 0 8px"></div>
-        <div style="display: flex; align-items: center; gap: 14px">
-          <div data-k="temp" style="font-size: 50px; font-weight: 200; line-height: 1; letter-spacing: -2px">--°</div>
-          <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 500"><span data-icon="wx" style="color: #F5B544; display: flex"></span><span data-k="cond">Cargando…</span></div>
-            <div style="font-size: 13px"><span data-k="maxmin">Máx --° · Mín --°</span> <span class="muted">· Sens. <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</span></div>
+        <div class="rule-h" style="margin: 14px 0 12px"></div>
+        <div style="display: flex; align-items: center; gap: 16px">
+          <div data-k="temp" style="font-size: 58px; font-weight: 200; line-height: 1; letter-spacing: -2px">--°</div>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 500"><span data-icon="wx" style="color: #F5B544; display: flex"></span><span data-k="cond">Cargando…</span></div>
+            <div style="font-size: 14px"><span data-k="maxmin">Máx --° · Mín --°</span> <span class="muted">· Sens. <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</span></div>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; padding-top: 6px">
-          <div class="rain" data-rain="dark" style="flex: 1 1 auto; gap: 4px; height: 18px"></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 12px">
+          <div class="rain" data-rain="dark" style="flex: 1 1 auto; gap: 4px; height: 26px"></div>
           <div class="muted" style="flex: 0 0 auto; font-size: 11px"><span data-k="rainLabel">Lluvia · ahora</span> → +2 h</div>
         </div>
       </div>
       <div class="rule-v"></div>
-      <div style="width: 286px; flex: 0 0 auto; box-sizing: border-box; padding-top: 40px; padding-bottom: 4px; display: flex; flex-direction: column">
+      <div style="width: 286px; flex: 0 0 auto; box-sizing: border-box; padding-top: 40px; display: flex; flex-direction: column; gap: 12px">
         <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
           <div class="news-slide" style="gap: 6px; flex: 1 1 auto; min-height: 0">
             <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
             <div data-k="newsTitle" class="clamp" style="font-size: 19px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 3">Cargando noticias…</div>
-            <div data-k="newsSummary" class="clamp muted" style="font-size: 14px; line-height: 1.45; -webkit-line-clamp: 6"></div>
+            <div data-k="newsSummary" class="clamp muted" style="font-size: 14px; line-height: 1.45; -webkit-line-clamp: 5"></div>
           </div>
           <div class="news-dots" data-news="dots"></div>
         </div>
+        <div class="apps">
+        <a class="app" data-app="youtube"><span class="ic" style="border-color: rgba(255, 78, 69, 0.5); background: rgba(255, 78, 69, 0.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FF4E45"><path d="M8 5.5v13l11-6.5z"/></svg></span>YouTube</a>
+        <a class="app" data-app="claude"><span class="ic" style="border-color: rgba(217, 119, 87, 0.5); background: rgba(217, 119, 87, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E08A6C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
+        </div>
       </div>
-    </div>
-    <div style="flex: 0 0 auto; border-top: 1px solid rgba(237, 239, 242, 0.12); padding-top: 10px; display: flex; justify-content: space-between; align-items: center">
-      <a class="app" data-app="youtube"><span class="ic" style="border-color: rgba(255, 78, 69, 0.5); background: rgba(255, 78, 69, 0.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FF4E45"><path d="M8 5.5v13l11-6.5z"/></svg></span>YouTube</a>
-      <a class="app" data-app="claude"><span class="ic" style="border-color: rgba(217, 119, 87, 0.5); background: rgba(217, 119, 87, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E08A6C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
-      <a class="app" data-app="alarms"><span class="ic" style="border-color: rgba(255, 159, 10, 0.5); background: rgba(255, 159, 10, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF9F0A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg></span>Alarmas</a>
-      <a class="app" data-app="timer"><span class="ic" style="border-color: rgba(255, 214, 10, 0.5); background: rgba(255, 214, 10, 0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</a>
     </div>
   </div>
 
@@ -160,39 +163,38 @@
       </div>
     </div>
     <div style="height: 2px; flex: 0 0 auto; background: #111"></div>
-    <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 190px 150px minmax(0, 1fr)">
-      <div style="padding: 4px 16px 0 0; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #C9C7BF">
+    <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 190px 150px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr)">
+      <div style="padding: 4px 16px 0 0; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid #C9C7BF">
         <div class="label" data-k="placeUpper">HEERLEN</div>
         <div style="display: flex; align-items: center; gap: 10px">
-          <div data-k="temp" style="font-size: 48px; font-weight: 500; line-height: 1; letter-spacing: -2px">--°</div>
-          <div style="display: flex; flex-direction: column; min-width: 0">
-            <div data-k="cond" style="font-size: 15px; font-weight: 600">Cargando…</div>
-            <div data-k="maxminShort" style="font-size: 13px">--° / --°</div>
+          <div data-k="temp" style="font-size: 62px; font-weight: 500; line-height: 1; letter-spacing: -3px">--°</div>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <div data-k="cond" style="font-size: 17px; font-weight: 600; line-height: 1.15">Cargando…</div>
+            <div data-k="maxminShort" style="font-size: 15px">--° / --°</div>
           </div>
         </div>
-        <div class="muted" style="font-size: 12px">Sensación <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</div>
+        <div class="muted" style="font-size: 13px">Sensación <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</div>
         <div data-show="alarm" class="muted" style="font-size: 12px; padding-top: 2px">Alarma <span data-k="alarm"></span></div>
       </div>
       <div style="padding: 4px 16px 0 16px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #C9C7BF">
         <div class="label">LLUVIA 2 H</div>
-        <div class="rain" data-rain="light" style="gap: 3px; height: 44px"></div>
+        <div class="rain" data-rain="light" style="flex: 1 1 auto; gap: 3px; min-height: 44px; max-height: 96px"></div>
         <div class="muted" style="display: flex; justify-content: space-between; font-size: 11px"><span data-k="rainShort">ahora</span><span>+2 h</span></div>
       </div>
-      <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="padding: 4px 0 0 16px">
-        <div class="news-slide" style="gap: 3px">
-          <div class="label"><span class="accent">CUBA</span> · <span data-k="newsSourceUpper">NOTICIAS</span><span data-k="newsAgoUpper"></span></div>
-          <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2">Cargando noticias…</div>
-          <div data-k="newsSummary" class="clamp" style="font-size: 13px; line-height: 1.4; color: #3A3A37; -webkit-line-clamp: 2"></div>
+      <div style="padding: 4px 0 0 16px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px">
+        <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0">
+          <div class="news-slide" style="gap: 3px">
+            <div class="label"><span class="accent">CUBA</span> · <span data-k="newsSourceUpper">NOTICIAS</span><span data-k="newsAgoUpper"></span></div>
+            <div data-k="newsTitle" class="clamp" style="font-size: 16px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2">Cargando noticias…</div>
+            <div data-k="newsSummary" class="clamp" style="font-size: 13px; line-height: 1.4; color: #3A3A37; -webkit-line-clamp: 2"></div>
+          </div>
+          <div class="news-dots" data-news="dots"></div>
         </div>
-        <div class="news-dots" data-news="dots"></div>
+        <div class="apps">
+        <a class="app" data-app="youtube"><span class="ic" style="background: #E62117"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span>YouTube</a>
+        <a class="app" data-app="claude"><span class="ic" style="background: #C15F3C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
+        </div>
       </div>
-    </div>
-    <div style="height: 1px; flex: 0 0 auto; background: #111"></div>
-    <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 28px">
-      <a class="app" data-app="youtube"><span class="ic" style="background: #E62117"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span>YouTube</a>
-      <a class="app" data-app="claude"><span class="ic" style="background: #C15F3C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Claude</a>
-      <a class="app" data-app="alarms"><span class="ic" style="background: #E07A00"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg></span>Alarmas</a>
-      <a class="app" data-app="timer"><span class="ic" style="background: #F2B705"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</a>
     </div>
   </div>
 
@@ -288,18 +290,13 @@ const CONFIG = {
   // Accesos a apps (links intent:// de Chrome para Android)
   APPS: {
     youtube: 'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fm.youtube.com;end',
-    claude:  'intent://#Intent;package=com.anthropic.claude;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=https%3A%2F%2Fclaude.ai;end',
-    alarms:  'intent:#Intent;action=android.intent.action.SHOW_ALARMS;end',
-    timer:   'intent:#Intent;action=android.intent.action.SHOW_TIMERS;end'
+    claude:  'intent://#Intent;package=com.anthropic.claude;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=https%3A%2F%2Fclaude.ai;end'
   },
 
   // Accesos en iPhone/iPad (se usan solos si la página detecta iOS).
-  // Alarmas y Timer abren atajos de la app Atajos con esos nombres (ver README).
   APPS_IOS: {
     youtube: 'youtube://www.youtube.com',
-    claude:  'https://claude.ai',
-    alarms:  'shortcuts://run-shortcut?name=Alarmas',
-    timer:   'shortcuts://run-shortcut?name=Timer'
+    claude:  'https://claude.ai'
   },
 
   RELOAD_HOUR: 4            // recarga diaria de la página para mantenerla fresca
