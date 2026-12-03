@@ -13,6 +13,7 @@ const PER_SOURCE = 6;        // noticias por medio
 const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
+const VERSION = 3;            // subir este número al cambiar el código: descarta la caché anterior
 
 export default {
   async fetch(request, env, ctx) {
@@ -25,8 +26,9 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const cache = caches.default;
-    const cacheKey = new Request(new URL('/news-cache-v1', request.url).toString());
-    const hit = await cache.match(cacheKey);
+    const cacheKey = new Request(new URL('/news-cache-v' + VERSION, request.url).toString());
+    const fresh = new URL(request.url).searchParams.has('fresh');   // ?fresh salta la caché (para probar)
+    const hit = fresh ? null : await cache.match(cacheKey);
     if (hit) return new Response(hit.body, { headers: cors });
 
     const lists = await Promise.all(FEEDS.map(f => readFeed(f).catch(() => [])));
@@ -35,7 +37,7 @@ export default {
     const items = [];
     for (let i = 0; i < PER_SOURCE; i++) for (const l of lists) if (l[i]) items.push(l[i]);
 
-    const body = JSON.stringify({ updated: new Date().toISOString(), items });
+    const body = JSON.stringify({ version: VERSION, updated: new Date().toISOString(), items });
     const res = new Response(body, { headers: cors });
     ctx.waitUntil(cache.put(cacheKey, res.clone()));
     return res;
