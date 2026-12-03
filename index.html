@@ -44,38 +44,34 @@
   /* Clima en el cielo: nubes, lluvia, nieve, niebla y relámpagos. Solo se animan transform y opacity (las hace la GPU). */
   #layout-sky .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   #layout-sky .fx > * { position: absolute; display: none; }
-  #layout-sky .fx i { position: absolute; display: block; left: 0; right: 0; top: -160px; bottom: -20px; will-change: transform; animation: sky-fall var(--t) linear infinite; }
-  #layout-sky .fx-clouds { left: 0; top: 0; height: 100%; opacity: var(--cloud-o, 0); will-change: transform; animation: sky-drift var(--d) linear infinite; }
-  #layout-sky .fx-clouds.a { --d: 260s; --dx: -760px; width: 1520px; background-size: 760px 360px;
+  /* Liviano: una sola capa por efecto, del tamaño de la pantalla, y a pocos cuadros por segundo (steps):
+     lluvia ~23, nieve 15, nubes ~6, niebla ~7. Entre un paso y otro no cambia nada y no hay que redibujar. */
+  #layout-sky .fx-rain, #layout-sky .fx-snow { inset: 0; }
+  #layout-sky .fx i { position: absolute; display: block; left: 0; right: 0; top: calc(-1 * var(--tile)); bottom: 0; background-size: var(--tile) var(--tile);
+    will-change: transform; animation: sky-fall var(--t) steps(var(--n)) infinite; }
+  #layout-sky .fx-rain i { --tile: 140px; --t: 0.6s; --n: 14; opacity: 0.45; background-image: var(--drops); }
+  #layout-sky.wx-drizzle .fx-rain i { --t: 0.9s; --n: 20; opacity: 0.3; }
+  #layout-sky.wx-heavy .fx-rain i { opacity: 0.6; background-image: var(--drops), var(--drops2); }
+  #layout-sky .fx-snow i { --tile: 150px; --t: 9s; --n: 135; opacity: 0.85; background-image: var(--flakes); }
+  #layout-sky .fx-clouds { left: 0; top: 0; height: 100%; width: 1520px; background-size: 760px 360px; opacity: var(--cloud-o, 0);
+    will-change: transform; animation: sky-drift 260s steps(1520) infinite;
     background-image: radial-gradient(ellipse 170px 46px at 110px 64px, var(--cloud), transparent 70%), radial-gradient(ellipse 120px 34px at 200px 92px, var(--cloud), transparent 70%),
       radial-gradient(ellipse 210px 54px at 470px 40px, var(--cloud), transparent 70%), radial-gradient(ellipse 140px 38px at 610px 150px, var(--cloud), transparent 70%),
-      radial-gradient(ellipse 180px 44px at 330px 210px, var(--cloud), transparent 70%); }
-  #layout-sky .fx-clouds.b { --d: 170s; --dx: -950px; width: 1900px; background-size: 950px 360px; opacity: calc(var(--cloud-o, 0) * 0.8);
-    background-image: radial-gradient(ellipse 240px 60px at 260px 130px, var(--cloud), transparent 70%), radial-gradient(ellipse 150px 40px at 700px 90px, var(--cloud), transparent 70%),
-      radial-gradient(ellipse 260px 66px at 820px 270px, var(--cloud), transparent 70%), radial-gradient(ellipse 160px 42px at 80px 300px, var(--cloud), transparent 70%); }
-  #layout-sky .fx-fog { left: 0; top: 0; height: 100%; width: 1520px; --d: 110s; --dx: -760px; background-size: 760px 360px; will-change: transform; animation: sky-drift var(--d) linear infinite;
+      radial-gradient(ellipse 180px 44px at 330px 210px, var(--cloud), transparent 70%), radial-gradient(ellipse 240px 60px at 260px 300px, var(--cloud), transparent 70%),
+      radial-gradient(ellipse 160px 42px at 690px 280px, var(--cloud), transparent 70%); }
+  #layout-sky .fx-fog { left: 0; top: 0; height: 100%; width: 1520px; background-size: 760px 360px; will-change: transform; animation: sky-drift 110s steps(760) infinite;
     background-image: radial-gradient(ellipse 340px 70px at 180px 250px, rgba(255, 255, 255, 0.34), transparent 70%), radial-gradient(ellipse 300px 60px at 560px 300px, rgba(255, 255, 255, 0.3), transparent 70%),
       radial-gradient(ellipse 380px 80px at 420px 170px, rgba(255, 255, 255, 0.22), transparent 70%), radial-gradient(ellipse 260px 56px at 720px 210px, rgba(255, 255, 255, 0.26), transparent 70%); }
-  #layout-sky .fx-rain { inset: -40px -110px; transform: rotate(13deg); }
-  #layout-sky .fx-rain .far { --t: 0.85s; --tile: 90px; opacity: 0.38; }
-  #layout-sky .fx-rain .near { --t: 0.55s; --tile: 140px; opacity: 0.42; }
-  #layout-sky .fx-snow { inset: -20px -30px; animation: sky-sway 6s ease-in-out infinite alternate; will-change: transform; }
-  #layout-sky .fx-snow .far { --t: 13s; --tile: 100px; opacity: 0.6; }
-  #layout-sky .fx-snow .near { --t: 8s; --tile: 150px; opacity: 0.85; }
   #layout-sky .fx-flash { inset: 0; background: #fff; opacity: 0; animation: sky-flash 9s linear infinite; }
   #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-rain, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
-  #layout-sky.wx-drizzle .fx-rain .near { display: none; }
-  #layout-sky.wx-drizzle .fx-rain .far { opacity: 0.3; }
-  #layout-sky.wx-heavy .fx-rain .far { opacity: 0.55; --t: 0.7s; }
-  #layout-sky.wx-heavy .fx-rain .near { opacity: 0.6; --t: 0.45s; }
+  @media (prefers-reduced-motion: reduce) { #layout-sky .fx * { animation: none !important; } }
   /* Con algo animado detrás, el desenfoque del vidrio se recalcularía en cada cuadro: se apaga y el vidrio queda algo más opaco */
   #layout-sky.wx-anim .glass, #layout-sky.wx-anim .app { -webkit-backdrop-filter: none; backdrop-filter: none; }
   #layout-sky.wx-anim { --glass: rgba(255, 255, 255, 0.15); }
   #layout-sky.wx-rain, #layout-sky.wx-snow { --glass: rgba(18, 26, 46, 0.3); }   /* con gotas o copos detrás, vidrio ahumado para leer bien */
   body.covered #layout-sky .fx { display: none; }   /* tapado por el standby: no se dibuja nada */
   @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
-  @keyframes sky-drift { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
-  @keyframes sky-sway { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+  @keyframes sky-drift { from { transform: translateX(0); } to { transform: translateX(-760px); } }
   @keyframes sky-flash { 0%, 90%, 100% { opacity: 0; } 90.6% { opacity: 0.32; } 91.4% { opacity: 0.04; } 92.4% { opacity: 0.24; } 94% { opacity: 0; } }
   #layout-sky .sky-col { position: relative; display: flex; flex-direction: column; min-width: 0; }
   #layout-sky .glass { background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 18px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -212,8 +208,7 @@
   <!-- ===================== TEMA CIELO: el degradado sigue la hora del día ===================== -->
   <div class="layout" id="layout-sky">
     <div class="sky-bg"></div><div class="sky-stars"></div><div class="sky-sun"></div>
-    <div class="fx"><div class="fx-clouds a"></div><div class="fx-clouds b"></div><div class="fx-fog"></div>
-      <div class="fx-rain"><i class="far"></i><i class="near"></i></div><div class="fx-snow"><i class="far"></i><i class="near"></i></div><div class="fx-flash"></div></div>
+    <div class="fx"><div class="fx-clouds"></div><div class="fx-fog"></div><div class="fx-rain"><i></i></div><div class="fx-snow"><i></i></div><div class="fx-flash"></div></div>
     <div class="sky-col" style="flex: 1 1 auto; justify-content: center">
       <div data-k="weekdayUpper" class="soft" style="font-size: 12px; letter-spacing: 3px">JUEVES</div>
       <div data-k="time" style="font-size: 116px; font-weight: 200; line-height: 0.9; letter-spacing: -6px; margin: 4px 0 6px -4px">14:07</div>
@@ -721,14 +716,14 @@ function fxTile(size, count, seed, drop) {
   const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   let shapes = '';
   for (let k = 0; k < count; k++) {
-    const x = (rand() * size).toFixed(1), y = (rand() * (size - 24) + 2).toFixed(1);
-    shapes += drop ? `<line x1="${x}" y1="${y}" x2="${x}" y2="${(+y + 12 + rand() * 10).toFixed(1)}" stroke="#fff" stroke-width="${(0.8 + rand() * 0.6).toFixed(1)}" stroke-linecap="round" opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`
-                   : `<circle cx="${x}" cy="${y}" r="${(1.2 + rand() * 1.6).toFixed(1)}" fill="#fff" opacity="${(0.6 + rand() * 0.4).toFixed(2)}"/>`;
+    const x = rand() * (size - 8) + 6, y = rand() * (size - 24) + 2, len = 12 + rand() * 10;   // gotas algo inclinadas, enteras dentro del cuadro
+    shapes += drop ? `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - len * 0.22).toFixed(1)}" y2="${(y + len).toFixed(1)}" stroke="#fff" stroke-width="${(0.8 + rand() * 0.6).toFixed(1)}" stroke-linecap="round" opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`
+                   : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1 + rand() * 2).toFixed(1)}" fill="#fff" opacity="${(0.55 + rand() * 0.45).toFixed(2)}"/>`;
   }
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${shapes}</svg>`)}")`;
 }
-[['.fx-rain .far', 90, 9, 3, true], ['.fx-rain .near', 140, 8, 11, true], ['.fx-snow .far', 100, 9, 5, false], ['.fx-snow .near', 150, 8, 13, false]]
-  .forEach(([sel, size, count, seed, drop]) => { const e = $('#layout-sky ' + sel); e.style.backgroundImage = fxTile(size, count, seed, drop); e.style.backgroundSize = `${size}px ${size}px`; });
+[['--drops', 140, 12, 11, true], ['--drops2', 140, 12, 23, true], ['--flakes', 150, 16, 13, false]]
+  .forEach(([name, size, count, seed, drop]) => $('#layout-sky').style.setProperty(name, fxTile(size, count, seed, drop)));
 (function makeStars() {   // posiciones fijas (pseudoaleatorias) para que no salten al recargar
   let seed = 7; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sh = Array.from({ length: 46 }, () => `${Math.round(rand() * 760)}px ${Math.round(rand() * 240)}px 0 ${rand() < 0.15 ? 1 : 0}px rgba(255,255,255,${(0.35 + rand() * 0.5).toFixed(2)})`);
