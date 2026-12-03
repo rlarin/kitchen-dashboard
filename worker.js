@@ -25,7 +25,7 @@ const PER_SOURCE = 6;        // noticias por medio
 const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
-const VERSION = 7;            // subir este número al cambiar el código: descarta la caché anterior
+const VERSION = 8;            // subir este número al cambiar el código: descarta la caché anterior
 
 export default {
   async fetch(request, env, ctx) {
@@ -58,7 +58,7 @@ export default {
       const report = await Promise.all(FEEDS.map(async feed => {
         try {
           const f = await fetchFeed(feed), items = parseFeed(f.xml, feed.tz);
-          return { source: feed.source, status: f.status, url: f.url, type: f.type, bytes: f.xml.length, items: items.length,
+          return { source: feed.source, status: f.status, tries: f.tries.join(', '), url: f.url, type: f.type, bytes: f.xml.length, items: items.length,
             recent: items.filter(it => it.title && it.time >= Date.now() - MAX_AGE_HOURS * 3600000).length,
             first: items[0] ? { title: items[0].title, date: items[0].date, link: items[0].link } : null,
             start: items.length ? undefined : f.xml.slice(0, 600) };
@@ -248,13 +248,24 @@ function pickDerivative(derivatives) {
 }
 
 // Baja el feed. El parámetro _ evita que una caché intermedia devuelva una versión vieja;
-// si el sitio no lo acepta, se prueba la URL tal cual.
+// si el sitio no lo acepta, se prueba la URL tal cual, y después con encabezados mínimos.
+const FEED_TRIES = [
+  { name: 'normal', bust: true, headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*', 'Cache-Control': 'no-cache' } },
+  { name: 'sin parámetro', bust: false, headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } },
+  { name: 'lector RSS', bust: false, headers: { 'User-Agent': 'CocinaDashboard/1.0 (lector RSS personal)', 'Accept': '*/*' } },
+  { name: 'sin encabezados', bust: false, headers: {} }
+];
 async function fetchFeed(feed) {
-  const headers = { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*', 'Cache-Control': 'no-cache' };
-  const bust = feed.url + (feed.url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 300000);
-  let r = await fetch(bust, { headers });
-  if (!r.ok) r = await fetch(feed.url, { headers });
-  return { status: r.status, url: r.url, type: r.headers.get('Content-Type') || '', xml: r.ok ? await r.text() : (await r.text()).slice(0, 2000) };
+  const tries = [];
+  let r;
+  for (const tr of FEED_TRIES) {
+    const url = tr.bust ? feed.url + (feed.url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 300000) : feed.url;
+    r = await fetch(url, { headers: tr.headers });
+    tries.push(`${tr.name}: ${r.status}`);
+    if (r.ok) break;
+  }
+  return { status: r.status, url: r.url, type: r.headers.get('Content-Type') || '', tries,
+    xml: r.ok ? await r.text() : (await r.text()).slice(0, 2000) };
 }
 
 // Fechas: las normales (RFC 822 / ISO) y, si no, "3 December 2026 - 21:10" en la zona horaria del feed
