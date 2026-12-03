@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0E1116">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cocina">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Cocina</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -275,6 +279,15 @@ const CONFIG = {
     timer:   'intent:#Intent;action=android.intent.action.SHOW_TIMERS;end'
   },
 
+  // Accesos en iPhone/iPad (se usan solos si la página detecta iOS).
+  // Alarmas y Timer abren atajos de la app Atajos con esos nombres (ver README).
+  APPS_IOS: {
+    youtube: 'youtube://www.youtube.com',
+    claude:  'https://claude.ai',
+    alarms:  'shortcuts://run-shortcut?name=Alarmas',
+    timer:   'shortcuts://run-shortcut?name=Timer'
+  },
+
   RELOAD_HOUR: 4            // recarga diaria de la página para mantenerla fresca
 };
 
@@ -534,7 +547,9 @@ $$('#menu [data-theme]').forEach(b => b.addEventListener('click', e => {
 document.addEventListener('click', () => $('#menu').classList.remove('open'));
 
 /* ---------- Apps ---------- */
-$$('[data-app]').forEach(a => { a.href = CONFIG.APPS[a.dataset.app] || '#'; });
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const APP_LINKS = IS_IOS ? CONFIG.APPS_IOS : CONFIG.APPS;
+$$('[data-app]').forEach(a => { a.href = APP_LINKS[a.dataset.app] || '#'; });
 
 /* ---------- Standby: cuadros de varios museos (todo dominio público) ---------- */
 let idleTimer = null, artTimer = null, standbyOn = false;

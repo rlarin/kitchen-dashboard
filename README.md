@@ -43,6 +43,15 @@ Ajustes recomendados:
 - **Batería:** enchufe inteligente con ciclos de carga (por ejemplo 2 h sí, 4 h no).
 - **Rotación:** si el notch queda del lado derecho, girá el teléfono 180°.
 
+## 3b. En iPhone o iPad
+
+1. Abrí la URL en **Safari** > botón Compartir > **Agregar a pantalla de inicio**.
+2. La página detecta iOS sola y usa otros links para las apps:
+   - **YouTube:** abre la app con `youtube://`.
+   - **Claude:** abre claude.ai.
+   - **Alarmas y Timer:** iOS no permite abrir el Reloj directo, así que usan la app **Atajos**. Creá dos atajos con la acción **Abrir app > Reloj** y llamalos exactamente **Alarmas** y **Timer**.
+3. En iOS, una web instalada a veces abre los links dentro de su propia ventana en vez de saltar a la app. Eso depende de iOS y no se puede controlar desde la página.
+
 ## 4. Configuración
 
 Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
@@ -55,7 +64,8 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `ART_ROTATE_MINUTES` | Cada cuánto cambia el cuadro | 5 |
 | `NIGHT_START_HOUR`, `NIGHT_END_HOUR` | Horario del modo noche | 23 a 7 |
 | `ALARM` | Texto de la alarma a mostrar, por ejemplo `'07:00'` | vacío (oculto) |
-| `APPS` | Links que abren cada app | ver abajo |
+| `APPS` | Links que abren cada app en Android | ver abajo |
+| `APPS_IOS` | Links que abren cada app en iPhone/iPad | ver arriba |
 
 Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, claro o automático) y de qué museos salen las imágenes del standby. El teléfono recuerda lo que elijas.
 
