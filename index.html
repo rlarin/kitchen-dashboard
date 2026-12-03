@@ -191,7 +191,7 @@
       <div style="width: 286px; flex: 0 0 auto; box-sizing: border-box; padding-top: 40px; display: flex; flex-direction: column; gap: 12px">
         <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
           <div class="news-slide" style="gap: 6px; flex: 1 1 auto; min-height: 0">
-            <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
+            <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span data-k="newsLabel">Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
             <div data-k="newsTitle" class="clamp" style="font-size: 19px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 3">Cargando noticias…</div>
             <div data-k="newsSummary" class="clamp muted" style="font-size: 14px; line-height: 1.45; -webkit-line-clamp: 5"></div>
           </div>
@@ -234,7 +234,7 @@
     <div class="sky-col" style="width: 280px; flex: 0 0 auto; padding-top: 36px; gap: 10px">
       <div class="glass news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; padding: 13px 16px 11px; display: flex; flex-direction: column">
         <div class="news-slide" style="gap: 6px; flex: 1 1 auto; min-height: 0">
-          <div class="soft" style="font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase"><span>Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
+          <div class="soft" style="font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase"><span data-k="newsLabel">Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
           <div data-k="newsTitle" class="clamp" style="font-size: 17px; font-weight: 600; line-height: 1.3; -webkit-line-clamp: 3">Cargando noticias…</div>
           <div data-k="newsSummary" class="clamp soft" style="font-size: 13px; line-height: 1.5; -webkit-line-clamp: 3"></div>
         </div>
@@ -325,6 +325,7 @@ const CONFIG = {
 
   // URL del Cloudflare Worker (ver README): trae las noticias y las fotos familiares de iCloud. Vacío = sin ninguna de las dos.
   NEWS_URL: 'https://noticias-cuba.rlarinf.workers.dev',
+  NEWS_LABEL: 'Cuba',       // etiqueta que va antes del nombre del medio (los medios se eligen en worker.js)
   NEWS_ROTATE_SECONDS: 30,
 
   // Standby
@@ -407,6 +408,7 @@ function tick() {
   setK('monthUpper', month.toUpperCase());
   setK('dateShort', `${weekday} ${day} ${month.slice(0, 3)}`);
   setK('place', CONFIG.PLACE);
+  setK('newsLabel', CONFIG.NEWS_LABEL);
   setK('alarm', CONFIG.ALARM);
   showK('alarm', !!CONFIG.ALARM);
   const minute = now.getHours() * 60 + now.getMinutes();

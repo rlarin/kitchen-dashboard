@@ -1,119 +1,156 @@
-# Dashboard de cocina (P20 Lite)
+# Dashboard de cocina
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, pronóstico de la semana, noticias de Cuba, porcentaje de batería y accesos a YouTube y Claude. Tiene dos temas (oscuro y cielo, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Una página web que convierte un teléfono o una tablet vieja en una pantalla para la cocina. Se usa en horizontal, se instala como app a pantalla completa y no necesita servidor propio: se publica gratis con GitHub Pages.
+
+**Ejemplo en vivo:** [rlarin.github.io/kitchen-dashboard](https://rlarin.github.io/kitchen-dashboard/) · [con datos de ejemplo](https://rlarin.github.io/kitchen-dashboard/?demo) · [tema cielo con lluvia al atardecer](https://rlarin.github.io/kitchen-dashboard/?demo&theme=sky&at=17:00&wx=rain)
+
+## Qué muestra
+
+- Hora y fecha grandes.
+- Clima actual, lluvia de las próximas 2 horas y pronóstico de 7 días (ícono, condición, máxima y mínima).
+- Noticias de los medios que elijas (por RSS), que rotan solas y se cambian deslizando.
+- Accesos a apps (por defecto YouTube y Claude).
+- Porcentaje de batería (Android).
+- Dos temas, oscuro y **cielo**, o automático según el sol. El tema cielo es un degradado que sigue la hora del día (amanecer, día, atardecer, noche con estrellas) y el clima actual (nubes, lluvia, nieve, niebla, tormenta).
+- **Standby:** tras unos minutos sin uso, fotos a pantalla completa (fotos del día de Bing, cuadros de museos en dominio público o un álbum compartido de iCloud) con hora y clima.
+- **Modo noche:** de noche el standby es un reloj tenue.
 
 ## Archivos
 
 | Archivo | Para qué |
 |---|---|
 | `index.html` | El dashboard completo (todo en un archivo) |
-| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Para instalarlo como app a pantalla completa |
-| `worker.js` | Proxy de noticias y fotos de iCloud para Cloudflare (no va en GitHub Pages) |
+| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Para instalarlo como app a pantalla completa y que funcione sin conexión |
+| `worker.js` | Proxy para noticias y fotos de iCloud, para Cloudflare Workers (no va en GitHub Pages) |
 
-## 1. Publicarlo en GitHub Pages
+## 1. Hacé tu copia y publicala
 
-1. Creá un repo nuevo, por ejemplo `cocina`.
-2. Subí `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png` e `icon-512.png`.
-3. En el repo: **Settings > Pages > Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`.
-4. A los pocos minutos queda en `https://TU-USUARIO.github.io/cocina/`.
+1. Hacé un **fork** de este repo (o descargalo y subilo a un repo tuyo).
+2. En tu repo: **Settings > Pages > Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`.
+3. A los pocos minutos queda en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+4. Editá el bloque `CONFIG` de `index.html` con tu ubicación y lo demás que quieras cambiar (ver [Configuración](#5-configuración)).
 
-Para verlo con datos de ejemplo: `https://TU-USUARIO.github.io/cocina/?demo`
+Para verlo con datos de ejemplo, agregá `?demo` al final de la URL.
 
-## 2. Activar las noticias (Cloudflare Worker, gratis)
+El clima, el pronóstico, las fotos de Bing y los cuadros funcionan sin nada más. Las noticias y las fotos de iCloud necesitan el paso 2.
 
-Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta este paso intermedio.
+## 2. Noticias: Cloudflare Worker (opcional, gratis)
+
+Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta este paso intermedio. El mismo worker trae también las fotos de iCloud.
 
 1. Entrá a [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create > Create Worker**.
-2. Ponele un nombre (por ejemplo `noticias-cuba`) y **Deploy**.
-3. **Edit code**, borrá lo que hay, pegá el contenido de `worker.js` y **Deploy**.
-4. Copiá la URL del worker (algo como `https://noticias-cuba.TU-CUENTA.workers.dev`).
-5. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y subí el cambio.
+2. Ponele un nombre (por ejemplo `dashboard-cocina`) y **Deploy**.
+3. **Edit code**, borrá lo que hay y pegá el contenido de `worker.js`.
+4. Elegí tus medios en la lista `FEEDS`, al principio del archivo: un nombre y la URL del RSS de cada uno. Después, **Deploy**.
+5. Copiá la URL del worker (algo como `https://dashboard-cocina.TU-CUENTA.workers.dev`).
+6. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y en `NEWS_LABEL` la etiqueta que va antes del nombre del medio (por ejemplo `'Mundo'` o `'Deportes'`).
 
-Fuentes: CiberCuba, 14ymedio y Diario de Cuba. Se actualizan cada 15 minutos y rotan cada 30 segundos. Tocar la noticia la abre en el navegador.
+Las noticias se actualizan cada 15 minutos y rotan cada 30 segundos. Tocar una noticia la abre en el navegador.
 
-## 2b. Fotos familiares de iCloud
+Cada vez que cambies `worker.js` tenés que volver a pegarlo en Cloudflare y darle **Deploy**: GitHub Pages no lo publica.
 
-El standby puede mostrar fotos de un **álbum compartido** de iCloud que tenga el link público activado. La fototeca de iCloud y la Fototeca compartida no se pueden leer desde una página web.
+## 3. Fotos familiares de iCloud (opcional)
 
-**Una vez, en Cloudflare:** el mismo worker de las noticias trae las fotos. Si ya lo tenías, entrá al worker > **Edit code**, pegá el `worker.js` nuevo y **Deploy**.
+El standby puede mostrar fotos de un **álbum compartido** de iCloud que tenga el link público activado. La fototeca de iCloud y la Fototeca compartida no se pueden leer desde una página web. Necesita el worker del paso 2.
 
-**En el iPhone:**
+**En un iPhone, iPad o Mac:**
 
-1. **Fotos > Álbumes > + > Nuevo álbum compartido**. Ponele un nombre (por ejemplo "Cocina") y agregá fotos.
-2. Abrí el álbum y activá su link público (en iOS más viejos se llama **Sitio web público** y está en el ícono de personas).
-3. Tocá **Compartir enlace** y mandátelo (por WhatsApp o correo) para abrirlo en el teléfono de la cocina.
+1. **Fotos > Álbumes > + > Nuevo álbum compartido**. Ponele un nombre y agregá fotos.
+2. Abrí el álbum y activá su link público (en versiones viejas se llama **Sitio web público**).
+3. Tocá **Compartir enlace** y mandátelo a vos mismo (por WhatsApp o correo) para abrirlo en el dispositivo del dashboard.
 
-**En el teléfono de la cocina:**
+**En el dispositivo del dashboard:**
 
 1. Copiá el link. Sirven los dos formatos: el nuevo (`https://photos.icloud.com/shared/album/...`) y el viejo (`https://www.icloud.com/sharedalbum/#...`).
 2. Botón de **opciones** > **Álbum de iCloud** > pegá el link > **Aceptar**. Debajo aparece "Conectado: nombre del álbum · N fotos".
-3. En **Imágenes del standby** aparece **Fotos familiares**. Para ver solo fotos de la familia, desmarcá las demás.
+3. En **Imágenes del standby** aparece **Fotos familiares**. Para ver solo esas fotos, desmarcá las demás fuentes.
 
 Para cambiar de álbum, tocá **Álbum de iCloud** otra vez y pegá otro link. Para desconectarlo, dejalo vacío.
 
-Cómo se ven: se usa la versión editada de cada foto, así que si la recortás en Fotos (por ejemplo a 16:9) se ve recortada. Las fotos horizontales bien anchas llenan la pantalla; las verticales y las 4:3 se muestran enteras con un fondo difuminado a los lados, para no cortar caras. Abajo a la derecha aparecen la descripción de la foto (si tiene), quién la subió y el mes. Los videos del álbum se saltean. Las fotos nuevas que agregues al álbum aparecen solas.
+Cómo se ven: se usa la versión editada de cada foto, así que si la recortás en Fotos (por ejemplo a 16:9) se ve recortada. Las fotos horizontales bien anchas llenan la pantalla; las verticales y las 4:3 se muestran enteras con un fondo difuminado a los lados, para no cortar caras. Abajo a la derecha aparecen la descripción de la foto (si tiene), quién la subió y el mes. Los videos se saltean y las fotos nuevas del álbum aparecen solas.
 
-**Privacidad:** cualquiera que tenga el link puede ver el álbum. Por eso el link no está en el código (este repo es público): queda guardado solo en el teléfono, y el worker lo usa en cada pedido sin guardarlo. Poné en ese álbum solo fotos que no te moleste que se vean con el link.
+**Privacidad:** cualquiera que tenga el link puede ver el álbum. Por eso el link no va en el código (si tu repo es público, todos lo verían): queda guardado solo en el dispositivo, y el worker lo usa en cada pedido sin guardarlo. Poné en ese álbum solo fotos que no te moleste que se vean con el link.
 
-## 3. Instalarlo en el teléfono
+## 4. Instalarlo en el dispositivo
 
-1. En el P20 Lite abrí la URL en **Chrome**.
+**Android:**
+
+1. Abrí tu URL en **Chrome**.
 2. Menú (⋮) > **Instalar app** (o **Agregar a pantalla de inicio**).
-3. Abrilo desde el ícono "Cocina": abre a pantalla completa y en horizontal.
+3. Abrilo desde el ícono: abre a pantalla completa y en horizontal.
+
+**iPhone o iPad:**
+
+1. Abrí tu URL en **Safari** > botón Compartir > **Agregar a pantalla de inicio**.
+2. La página detecta iOS sola y usa los links de `APPS_IOS` para las apps.
+3. En iOS, una web instalada a veces abre los links dentro de su propia ventana en vez de saltar a la app. Eso depende de iOS y no se puede controlar desde la página.
+
+**Pantalla:** el diseño mide 760×360 y se escala para llenar la pantalla. En pantallas de otra proporción quedan bandas negras a los costados o arriba y abajo. A la izquierda hay más margen para el notch o la cámara: si en tu dispositivo quedan del otro lado, giralo 180°.
 
 Ajustes recomendados:
 
-- **Pantalla:** la página pide al sistema que no apague la pantalla. Como respaldo, activá *Opciones de desarrollador > Mantener pantalla activa* (funciona mientras carga).
-- **Batería:** enchufe inteligente con ciclos de carga (por ejemplo 2 h sí, 4 h no).
-- **Rotación:** si el notch queda del lado derecho, girá el teléfono 180°.
+- **Pantalla siempre encendida:** la página le pide al sistema que no apague la pantalla. Como respaldo, en Android podés activar *Opciones de desarrollador > Mantener pantalla activa* (funciona mientras carga).
+- **Batería:** si queda siempre enchufado, un enchufe inteligente con ciclos de carga (por ejemplo 2 h sí, 4 h no) cuida la batería.
 
-## 3b. En iPhone o iPad
-
-1. Abrí la URL en **Safari** > botón Compartir > **Agregar a pantalla de inicio**.
-2. La página detecta iOS sola y usa otros links para las apps:
-   - **YouTube:** abre la app con `youtube://`.
-   - **Claude:** abre claude.ai.
-3. En iOS, una web instalada a veces abre los links dentro de su propia ventana en vez de saltar a la app. Eso depende de iOS y no se puede controlar desde la página.
-
-## 4. Configuración
+## 5. Configuración
 
 Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 
-| Opción | Qué hace | Valor actual |
+| Opción | Qué hace | Por defecto |
 |---|---|---|
-| `PLACE`, `LAT`, `LON` | Ubicación del clima | Heerlen |
-| `NEWS_URL` | URL del worker (noticias y fotos de iCloud) | el worker de `noticias-cuba` |
+| `PLACE` | Nombre de la ciudad que se muestra | `'Heerlen'` |
+| `LAT`, `LON` | Coordenadas para el clima (buscalas en Google Maps o en [open-meteo.com](https://open-meteo.com)) | Heerlen |
+| `TIMEZONE` | Zona horaria del clima, en formato IANA | `'Europe/Amsterdam'` |
+| `NEWS_URL` | URL de tu worker (noticias y fotos de iCloud). Vacío = sin noticias | el worker del ejemplo |
+| `NEWS_LABEL` | Etiqueta antes del nombre del medio | `'Cuba'` |
+| `NEWS_ROTATE_SECONDS` | Cada cuánto rota la noticia | 30 |
 | `IDLE_MINUTES` | Minutos sin tocar para entrar en standby | 2 |
-| `ART_ROTATE_MINUTES` | Cada cuánto cambia el cuadro | 5 |
+| `ART_ROTATE_MINUTES` | Cada cuánto cambia la imagen del standby | 5 |
 | `NIGHT_START_HOUR`, `NIGHT_END_HOUR` | Horario del modo noche | 23 a 7 |
 | `ALARM` | Texto de la alarma a mostrar, por ejemplo `'07:00'` | vacío (oculto) |
-| `APPS` | Links que abren cada app en Android | ver abajo |
-| `APPS_IOS` | Links que abren cada app en iPhone/iPad | ver arriba |
+| `APPS` | Links que abren cada app en Android (links `intent://` de Chrome) | YouTube y Claude |
+| `APPS_IOS` | Links que abren cada app en iPhone/iPad | YouTube y claude.ai |
+| `RELOAD_HOUR` | Hora de la recarga diaria | 4 |
 
-Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático) y de qué fuentes salen las imágenes del standby (Bing y/o museos). Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El teléfono recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
+Si dejás `NEWS_URL` apuntando al worker del ejemplo, vas a ver sus noticias. Para las tuyas, creá tu propio worker (paso 2).
+
+Para cambiar el nombre y el ícono de la app instalada, editá `manifest.webmanifest`, `icon-192.png` e `icon-512.png`.
+
+Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y el de **opciones** permite elegir el tema (oscuro, cielo o automático) y de qué fuentes salen las imágenes del standby. Para ver solo imágenes que llenan la pantalla, dejá marcado únicamente **Bing**. El dispositivo recuerda lo que elijas. En ese mismo menú, **Actualizar** baja la última versión de la página: usalo después de subir cambios a GitHub (GitHub Pages tarda 1 o 2 minutos en publicarlos).
 
 ## Cómo se comporta
 
-- **Standby:** a los 2 minutos sin tocar (o con el botón de standby) aparece una foto o un cuadro a pantalla completa con hora, fecha y clima. Las fotos de Bing (16:9) llenan toda la pantalla; los cuadros se muestran enteros, sin recortar, con un fondo difuminado a los lados. Tocás y vuelve el dashboard.
-- **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
-- **Tema cielo:** el fondo es un degradado que sigue la hora del día según la salida y la puesta del sol en Heerlen: amanecer rosado, cielo azul de día, atardecer naranja y violeta, y noche con estrellas. Un resplandor de sol sale, sube y se pone. Además refleja el clima actual: con nubes el cielo se apaga hacia un gris y pasan nubes; con lluvia, nieve o niebla se ven gotas, copos o bancos de niebla; con tormenta, relámpagos. Para verlo a cualquier hora y con cualquier clima: `index.html?demo&theme=sky&at=17:00&wx=rain` (`wx` puede ser `clear`, `partly`, `cloudy`, `fog`, `drizzle`, `rain`, `heavy`, `snow` o `storm`). Las animaciones son livianas (una capa por efecto, a pocos cuadros por segundo) y no corren bajo el standby. Si el teléfono tiene activado *Accesibilidad > Quitar animaciones*, el clima se muestra quieto.
+- **Standby:** a los `IDLE_MINUTES` minutos sin tocar (o con el botón de standby) aparece una foto o un cuadro a pantalla completa con hora, fecha y clima. Las fotos de Bing (16:9) llenan toda la pantalla; los cuadros se muestran enteros, con un fondo difuminado a los lados. Tocás y vuelve el dashboard.
+- **Otras apps:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
+- **Tema cielo:** el degradado sigue la salida y la puesta del sol en tu ubicación, con un resplandor de sol que sale, sube y se pone. Con nubes el cielo se apaga hacia un gris y pasan nubes; con lluvia, nieve o niebla se ven gotas, copos o bancos de niebla; con tormenta, relámpagos. Las animaciones son livianas (una capa por efecto, a pocos cuadros por segundo) y no corren bajo el standby. Si el dispositivo tiene activado *Quitar animaciones* en accesibilidad, el clima se muestra quieto.
 - **Tema automático:** cielo entre la salida y la puesta del sol, oscuro el resto.
-- **Pronóstico:** los dos temas muestran los próximos 7 días (desde hoy) con ícono, condición (soleado, nublado, lluvia, etc.) y máxima y mínima, de Open-Meteo.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
 - **Batería:** el porcentaje se ve arriba a la derecha del dashboard, arriba a la izquierda en el standby y junto a la fecha en el modo noche. Muestra un rayo mientras carga y se pone rojo por debajo del 20%.
-- **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
+- **Recarga diaria:** a la hora de `RELOAD_HOUR` la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
+
+## Probar sin esperar
+
+Con `?demo` la página usa datos de ejemplo y se le pueden agregar parámetros:
+
+| Parámetro | Qué hace | Ejemplo |
+|---|---|---|
+| `theme` | Tema: `dark`, `sky` o `auto` | `?demo&theme=sky` |
+| `at` | Simula una hora del día | `?demo&theme=sky&at=07:45` |
+| `wx` | Simula el clima en el tema cielo: `clear`, `partly`, `cloudy`, `fog`, `drizzle`, `rain`, `heavy`, `snow` o `storm` | `?demo&theme=sky&wx=snow` |
+| `standby` | Muestra el standby (`standby=night` para el modo noche) | `?demo&standby` |
+| `menu` | Abre el menú de opciones | `?demo&menu` |
 
 ## Limitaciones conocidas
 
-- **Alarmas:** una página web no puede leer las alarmas del teléfono. Por eso `ALARM` es un texto fijo.
-- **Reinicio del teléfono:** la app no se abre sola después de reiniciar. Para eso hace falta Fully Kiosk Browser (con licencia).
+- **Alarmas:** una página web no puede leer las alarmas del dispositivo. Por eso `ALARM` es un texto fijo.
+- **Reinicio:** la app no se abre sola después de reiniciar el dispositivo. Para eso hace falta un navegador kiosco como Fully Kiosk Browser (con licencia).
 - **Batería en iPhone/iPad:** iOS no deja que las páginas web lean la batería, así que ahí el indicador no aparece.
-- **Claude:** si la app no está instalada, abre claude.ai en el navegador.
+- **Apps:** si la app no está instalada, el link abre la versión web en el navegador.
 
 ## Fuentes de datos
 
-- Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
+- Clima y pronóstico: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
+- Noticias: los RSS que pongas en `FEEDS` de `worker.js` (el ejemplo usa CiberCuba, 14ymedio y Diario de Cuba)
 - Fotos familiares: álbum compartido de iCloud vía `worker.js`, con las mismas APIs que usa la página pública del álbum: CloudKit para los links nuevos (como [ha-icloud-shared-album](https://github.com/DeltaEchoFour/ha-icloud-shared-album)) y "sharedstreams" para los viejos (como [ICloud-Shared-Album](https://github.com/ghostops/ICloud-Shared-Album))
-- Fotos panorámicas: archivo de fotos del día de Bing del repo [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper) (~2100 fotos 16:9 desde 2021, se actualiza a diario; los derechos son de cada fotógrafo, que se muestra en pantalla)
+- Fotos panorámicas: archivo de fotos del día de Bing del repo [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper) (miles de fotos 16:9, se actualiza a diario; los derechos son de cada fotógrafo, que se muestra en pantalla)
 - Cuadros (solo obras en dominio público, sin key): [Art Institute of Chicago](https://api.artic.edu/docs/), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/), [The Met](https://metmuseum.github.io/) y [SMK, Galería Nacional de Dinamarca](https://open.smk.dk/)
-- Noticias: RSS de CiberCuba, 14ymedio y Diario de Cuba vía `worker.js`
