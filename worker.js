@@ -17,14 +17,14 @@
 const FEEDS = [
   { source: 'CiberCuba', url: 'https://www.cibercuba.com/rss.xml' },
   { source: '14ymedio', url: 'https://www.14ymedio.com/rss' },
-  { source: 'Diario de Cuba', url: 'https://diariodecuba.com/rss.xml' },
-  { source: 'NL Times', label: '', url: 'https://nltimes.nl/rssfeed2' }
+  { source: 'NL Times', label: '', url: 'https://nltimes.nl/rssfeed2', tz: 'Europe/Amsterdam' }
 ];
+// tz (opcional): zona horaria de las fechas del feed cuando no la traen (NL Times pone "3 December 2026 - 21:10")
 const PER_SOURCE = 6;        // noticias por medio
 const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
-const VERSION = 5;            // subir este número al cambiar el código: descarta la caché anterior
+const VERSION = 9;            // subir este número al cambiar el código: descarta la caché anterior
 
 export default {
   async fetch(request, env, ctx) {
@@ -50,6 +50,20 @@ export default {
       } catch (e) {
         return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers });
       }
+    }
+
+    // ?debug muestra qué devuelve cada medio (para ver por qué alguno no aparece)
+    if (params.has('debug')) {
+      const report = await Promise.all(FEEDS.map(async feed => {
+        try {
+          const f = await fetchFeed(feed), items = parseFeed(f.xml, feed.tz);
+          return { source: feed.source, status: f.status, tries: f.tries.join(', '), url: f.url, type: f.type, bytes: f.xml.length, items: items.length,
+            recent: items.filter(it => it.title && it.time >= Date.now() - MAX_AGE_HOURS * 3600000).length,
+            first: items[0] ? { title: items[0].title, date: items[0].date, link: items[0].link } : null,
+            start: items.length ? undefined : f.xml.slice(0, 600) };
+        } catch (e) { return { source: feed.source, error: String(e.message || e) }; }
+      }));
+      return new Response(JSON.stringify(report, null, 1), { headers: { ...cors, 'Cache-Control': 'no-store' } });
     }
 
     const cache = caches.default;
@@ -232,26 +246,71 @@ function pickDerivative(derivatives) {
   return list.find(d => Math.max(+d.width, +d.height) <= 2600) || list[list.length - 1];
 }
 
+// Baja el feed. El parámetro _ evita que una caché intermedia devuelva una versión vieja;
+// si el sitio no lo acepta, se prueba la URL tal cual, y después con encabezados mínimos.
+const FEED_TRIES = [
+  { name: 'normal', bust: true, headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*', 'Cache-Control': 'no-cache' } },
+  { name: 'sin parámetro', bust: false, headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } },
+  { name: 'lector RSS', bust: false, headers: { 'User-Agent': 'CocinaDashboard/1.0 (lector RSS personal)', 'Accept': '*/*' } },
+  { name: 'sin encabezados', bust: false, headers: {} }
+];
+async function fetchFeed(feed) {
+  const tries = [];
+  let r;
+  for (const tr of FEED_TRIES) {
+    const url = tr.bust ? feed.url + (feed.url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 300000) : feed.url;
+    r = await fetch(url, { headers: tr.headers });
+    tries.push(`${tr.name}: ${r.status}`);
+    if (r.ok) break;
+  }
+  return { status: r.status, url: r.url, type: r.headers.get('Content-Type') || '', tries,
+    xml: r.ok ? await r.text() : (await r.text()).slice(0, 2000) };
+}
+
+// Fechas: las normales (RFC 822 / ISO) y, si no, "3 December 2026 - 21:10" en la zona horaria del feed
+const MONTHS = { jan: 0, ene: 0, feb: 1, mar: 2, mrt: 2, apr: 3, abr: 3, may: 4, mei: 4, jun: 5, jul: 6, aug: 7, ago: 7,
+  sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, dic: 11 };
+function tzOffset(tz, ms) {   // minutos que la zona está adelantada respecto de UTC en ese momento
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+      day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+    return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(ms / 60000) * 60000) / 60000;
+  } catch (e) { return 0; }
+}
+function parseDate(s, tz) {
+  const t = s ? new Date(s).getTime() : NaN;
+  if (!isNaN(t)) return t;
+  const m = /(\d{1,2})\.?\s+([a-zé]{3})[a-zé]*\.?,?\s+(\d{4})(?:\D+(\d{1,2})[:.](\d{2}))?/i.exec(s || '');
+  const mon = m && MONTHS[m[2].toLowerCase()];
+  if (mon == null) return NaN;
+  const local = Date.UTC(+m[3], mon, +m[1], +(m[4] || 0), +(m[5] || 0));
+  return tz ? local - tzOffset(tz, local - tzOffset(tz, local) * 60000) * 60000 : local;
+}
+
+// RSS (<item>) o Atom (<entry>)
+function parseFeed(xml, tz) {
+  const rss = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  const blocks = rss.length ? rss : xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  return blocks.map(b => {
+    const date = clean(tag(b, 'pubDate')) || clean(tag(b, 'dc:date')) || clean(tag(b, 'published')) || clean(tag(b, 'updated'));
+    const t = parseDate(date, tz);
+    const href = (b.match(/<link\b[^>]*rel=["']alternate["'][^>]*>/i) || b.match(/<link\b[^>]*href=[^>]*>/i) || [''])[0].match(/href=["']([^"']+)["']/i);
+    return {
+      title: clean(tag(b, 'title')),
+      link: clean(tag(b, 'link')) || (href ? decode(href[1]) : ''),
+      summary: clean(tag(b, 'description')) || clean(tag(b, 'summary')) || clean(tag(b, 'content:encoded')) || clean(tag(b, 'content')),
+      date, time: isNaN(t) ? 0 : t
+    };
+  });
+}
+
 async function readFeed(feed) {
-  // El parámetro _ evita que una caché intermedia devuelva una versión vieja del feed
-  const bust = feed.url + (feed.url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 300000);
-  const r = await fetch(bust, { headers: { 'User-Agent': UA, 'Accept': 'application/rss+xml, application/xml, text/xml', 'Cache-Control': 'no-cache' } });
-  if (!r.ok) return [];
-  const xml = await r.text();
-  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  const f = await fetchFeed(feed);
+  if (f.status < 200 || f.status > 299) return [];
   const minTime = Date.now() - MAX_AGE_HOURS * 3600000;
 
   // Primero se leen todas, se ordenan por fecha (más nuevas primero) y se descartan las viejas
-  const all = blocks.map(b => {
-    const date = clean(tag(b, 'pubDate')) || clean(tag(b, 'dc:date'));
-    const t = date ? new Date(date).getTime() : NaN;
-    return {
-      title: clean(tag(b, 'title')),
-      link: clean(tag(b, 'link')),
-      summary: clean(tag(b, 'description')) || clean(tag(b, 'content:encoded')),
-      time: isNaN(t) ? 0 : t
-    };
-  }).filter(it => it.title && it.time >= minTime)
+  const all = parseFeed(f.xml, feed.tz).filter(it => it.title && it.time >= minTime)
     .sort((a, b) => b.time - a.time)
     .slice(0, PER_SOURCE);
 

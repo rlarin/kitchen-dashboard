@@ -153,7 +153,7 @@ Con `?demo` la página usa datos de ejemplo y se le pueden agregar parámetros:
 ## Fuentes de datos
 
 - Clima y pronóstico: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
-- Noticias: los RSS que pongas en `FEEDS` de `worker.js` (el ejemplo usa CiberCuba, 14ymedio y Diario de Cuba)
+- Noticias: los RSS que pongas en `FEEDS` de `worker.js` (el ejemplo usa CiberCuba, 14ymedio y NL Times)
 - Fotos familiares: álbum compartido de iCloud vía `worker.js`, con las mismas APIs que usa la página pública del álbum: CloudKit para los links nuevos (como [ha-icloud-shared-album](https://github.com/DeltaEchoFour/ha-icloud-shared-album)) y "sharedstreams" para los viejos (como [ICloud-Shared-Album](https://github.com/ghostops/ICloud-Shared-Album))
 - Fotos panorámicas: archivo de fotos del día de Bing del repo [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper) (miles de fotos 16:9, se actualiza a diario; los derechos son de cada fotógrafo, que se muestra en pantalla)
 - Cuadros (solo obras en dominio público, sin key): [Art Institute of Chicago](https://api.artic.edu/docs/), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/), [The Met](https://metmuseum.github.io/) y [SMK, Galería Nacional de Dinamarca](https://open.smk.dk/)
