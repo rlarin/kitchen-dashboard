@@ -44,14 +44,13 @@
   /* Clima en el cielo: nubes, lluvia, nieve, niebla y relámpagos. Solo se animan transform y opacity (las hace la GPU). */
   #layout-sky .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   #layout-sky .fx > * { position: absolute; display: none; }
-  /* Liviano: una sola capa por efecto, del tamaño de la pantalla, y a pocos cuadros por segundo (steps):
-     lluvia ~23, nieve 15, nubes ~6, niebla ~7. Entre un paso y otro no cambia nada y no hay que redibujar. */
-  #layout-sky .fx-rain, #layout-sky .fx-snow { inset: 0; }
+  /* Nieve, nubes y niebla: una sola capa por efecto, del tamaño de la pantalla, y a pocos cuadros por segundo (steps):
+     nieve 15, nubes ~6, niebla ~7. Entre un paso y otro no cambia nada y no hay que redibujar. La lluvia va en un canvas (RainFX). */
+  #layout-sky .fx-snow { inset: 0; }
+  #layout-sky .fx-canvas { left: 0; top: 0; width: 760px; height: 360px; }
+  #layout-sky .fx-mist { inset: 0; background: linear-gradient(0deg, rgba(220, 228, 240, 0.22), transparent 55%); }
   #layout-sky .fx i { position: absolute; display: block; left: 0; right: 0; top: calc(-1 * var(--tile)); bottom: 0; background-size: var(--tile) var(--tile);
     will-change: transform; animation: sky-fall var(--t) steps(var(--n)) infinite; }
-  #layout-sky .fx-rain i { --tile: 140px; --t: 0.6s; --n: 14; opacity: 0.45; background-image: var(--drops); }
-  #layout-sky.wx-drizzle .fx-rain i { --t: 0.9s; --n: 20; opacity: 0.3; }
-  #layout-sky.wx-heavy .fx-rain i { opacity: 0.6; background-image: var(--drops), var(--drops2); }
   #layout-sky .fx-snow i { --tile: 150px; --t: 9s; --n: 135; opacity: 0.85; background-image: var(--flakes); }
   #layout-sky .fx-clouds { left: 0; top: 0; height: 100%; width: 1520px; background-size: 760px 360px; opacity: var(--cloud-o, 0);
     will-change: transform; animation: sky-drift 260s steps(1520) infinite;
@@ -63,7 +62,7 @@
     background-image: radial-gradient(ellipse 340px 70px at 180px 250px, rgba(255, 255, 255, 0.34), transparent 70%), radial-gradient(ellipse 300px 60px at 560px 300px, rgba(255, 255, 255, 0.3), transparent 70%),
       radial-gradient(ellipse 380px 80px at 420px 170px, rgba(255, 255, 255, 0.22), transparent 70%), radial-gradient(ellipse 260px 56px at 720px 210px, rgba(255, 255, 255, 0.26), transparent 70%); }
   #layout-sky .fx-flash { inset: 0; background: #fff; opacity: 0; animation: sky-flash 9s linear infinite; }
-  #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-rain, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
+  #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-canvas, #layout-sky.wx-heavy .fx-mist, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
   @media (prefers-reduced-motion: reduce) { #layout-sky .fx * { animation: none !important; } }
   /* Con algo animado detrás, el desenfoque del vidrio se recalcularía en cada cuadro: se apaga y el vidrio queda algo más opaco */
   #layout-sky.wx-anim .glass, #layout-sky.wx-anim .app { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -116,8 +115,10 @@
   /* ---------- Menú de tema ---------- */
   #topBtns { position: absolute; top: 6px; right: 8px; display: flex; gap: 2px; z-index: 5; }
   #topBtns button { width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #menu { position: absolute; top: 50px; right: 12px; width: 500px; border-radius: 14px; padding: 6px; box-sizing: border-box; display: none; flex-direction: row; gap: 6px; z-index: 6; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+  #menu { position: absolute; top: 50px; right: 12px; width: 640px; border-radius: 14px; padding: 6px; box-sizing: border-box; display: none; flex-direction: row; gap: 6px; z-index: 6; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
   #menu .mcol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+  #menu .mcol.narrow { flex: 0 0 136px; }
+  #menu #artOptions button { padding-top: 4px; padding-bottom: 4px; }   /* con el álbum de iCloud son 6 y tienen que entrar */
   #menu .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid currentColor; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0.5; flex: 0 0 auto; }
   #menu button.sel .box { opacity: 1; }
   #menu button .box span { visibility: hidden; }
@@ -165,10 +166,10 @@
     <div style="flex: 1 1 auto; min-height: 0; display: flex; gap: 26px">
       <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px">
         <div class="accent" style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; letter-spacing: 2.4px">
-          <span style="width: 8px; height: 8px; border-radius: 4px; background: #F5B544"></span><span data-k="weekdayUpper">JUEVES</span></div>
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #F5B544"></span><span data-k="weekdayUpper"></span></div>
         <div data-k="time" style="font-size: 108px; font-weight: 200; line-height: 0.92; letter-spacing: -4px">14:07</div>
         <div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap">
-          <div data-k="dateLong" style="font-size: 22px; font-weight: 300">3 de diciembre</div>
+          <div data-k="dateLong" style="font-size: 22px; font-weight: 300"></div>
           <div data-show="alarm" class="muted" style="display: flex; align-items: center; gap: 5px; font-size: 13px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l1.5 1.5"/><path d="M5 3L2 6M19 3l3 3"/></svg>
             <span data-k="alarm"></span>
@@ -177,22 +178,22 @@
         <div style="display: flex; align-items: center; gap: 14px; margin-top: 10px">
           <div data-k="temp" style="font-size: 50px; font-weight: 200; line-height: 1; letter-spacing: -2px">--°</div>
           <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 500"><span data-icon="wx" style="color: #F5B544; display: flex"></span><span data-k="cond">Cargando…</span></div>
-            <div style="font-size: 13.5px; white-space: nowrap"><span data-k="maxmin">Máx --° · Mín --°</span> <span class="muted">· Sens. <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</span></div>
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 500"><span data-icon="wx" style="color: #F5B544; display: flex"></span><span data-k="cond"></span></div>
+            <div style="font-size: 13.5px; white-space: nowrap"><span data-k="maxmin"></span> <span class="muted">· <span data-t="feelsLabel">Sens.</span> <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</span></div>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px; padding-top: 8px">
           <div class="rain" data-rain="dark" style="flex: 1 1 auto; gap: 4px; height: 20px"></div>
-          <div class="muted" style="flex: 0 0 auto; font-size: 11px"><span data-k="rainLabel">Lluvia · ahora</span> → +2 h</div>
+          <div class="muted" style="flex: 0 0 auto; font-size: 11px"><span data-k="rainLabel"></span> <span data-t="rainAhead">→ +2 h</span></div>
         </div>
         <div class="fc" data-fc="dark" style="margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(237, 239, 242, 0.12)"></div>
       </div>
       <div class="rule-v"></div>
       <div style="width: 286px; flex: 0 0 auto; box-sizing: border-box; padding-top: 40px; display: flex; flex-direction: column; gap: 12px">
-        <div class="news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
+        <div class="news-clip" data-news="box" role="button" data-t-aria="newsAria" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
           <div class="news-slide" style="gap: 6px; flex: 1 1 auto; min-height: 0">
-            <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span data-k="newsLabel">Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
-            <div data-k="newsTitle" class="clamp" style="font-size: 19px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 3">Cargando noticias…</div>
+            <div class="accent" style="font-size: 11px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase"><span data-show="newsLabel"><span data-k="newsLabel"></span> · </span><span data-k="newsSource"></span><span data-k="newsAgo"></span></div>
+            <div data-k="newsTitle" class="clamp" style="font-size: 19px; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 3"></div>
             <div data-k="newsSummary" class="clamp muted" style="font-size: 14px; line-height: 1.45; -webkit-line-clamp: 5"></div>
           </div>
           <div class="news-dots" data-news="dots"></div>
@@ -208,34 +209,34 @@
   <!-- ===================== TEMA CIELO: el degradado sigue la hora del día ===================== -->
   <div class="layout" id="layout-sky">
     <div class="sky-bg"></div><div class="sky-stars"></div><div class="sky-sun"></div>
-    <div class="fx"><div class="fx-clouds"></div><div class="fx-fog"></div><div class="fx-rain"><i></i></div><div class="fx-snow"><i></i></div><div class="fx-flash"></div></div>
+    <div class="fx"><div class="fx-clouds"></div><div class="fx-fog"></div><canvas class="fx-canvas"></canvas><div class="fx-mist"></div><div class="fx-snow"><i></i></div><div class="fx-flash"></div></div>
     <div class="sky-col" style="flex: 1 1 auto; justify-content: center">
-      <div data-k="weekdayUpper" class="soft" style="font-size: 12px; letter-spacing: 3px">JUEVES</div>
+      <div data-k="weekdayUpper" class="soft" style="font-size: 12px; letter-spacing: 3px"></div>
       <div data-k="time" style="font-size: 116px; font-weight: 200; line-height: 0.9; letter-spacing: -6px; margin: 4px 0 6px -4px">14:07</div>
       <div style="display: flex; align-items: baseline; gap: 12px; font-size: 19px; font-weight: 300">
-        <span><span data-k="dateLong">3 de diciembre</span> · <span data-k="place">Heerlen</span></span>
-        <span data-show="alarm" class="soft" style="font-size: 13px">Alarma <span data-k="alarm"></span></span>
+        <span><span data-k="dateLong"></span> · <span data-k="place">Heerlen</span></span>
+        <span data-show="alarm" class="soft" style="font-size: 13px"><span data-t="alarm">Alarma</span> <span data-k="alarm"></span></span>
       </div>
       <div class="glass" style="margin-top: 14px; padding: 10px 14px 8px">
         <div style="display: flex; align-items: center; gap: 12px">
           <div data-k="temp" style="font-size: 40px; font-weight: 300; letter-spacing: -2px; line-height: 1">--°</div>
           <div style="min-width: 0; flex: 1 1 auto">
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 15px"><span data-icon="wx" style="display: flex"></span><span data-k="cond">Cargando…</span></div>
-            <div class="soft" style="font-size: 11.5px; white-space: nowrap"><span data-k="maxminShort">--° / --°</span> · Sens. <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</div>
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 15px"><span data-icon="wx" style="display: flex"></span><span data-k="cond"></span></div>
+            <div class="soft" style="font-size: 11.5px; white-space: nowrap"><span data-k="maxminShort">--° / --°</span> · <span data-t="feelsLabel">Sens.</span> <span data-k="feels">--°</span> · <span data-k="wind">--</span> km/h</div>
           </div>
           <div style="width: 92px; flex: 0 0 auto">
             <div class="rain" data-rain="sky" style="gap: 3px; height: 26px"></div>
-            <div class="soft" style="font-size: 10px; margin-top: 3px; text-align: right" data-k="rainShortSky">lluvia 2 h</div>
+            <div class="soft" style="font-size: 10px; margin-top: 3px; text-align: right" data-k="rainShortSky"></div>
           </div>
         </div>
         <div class="fc" data-fc="sky" style="margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.18)"></div>
       </div>
     </div>
     <div class="sky-col" style="width: 280px; flex: 0 0 auto; padding-top: 36px; gap: 10px">
-      <div class="glass news-clip" data-news="box" role="button" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; padding: 13px 16px 11px; display: flex; flex-direction: column">
+      <div class="glass news-clip" data-news="box" role="button" data-t-aria="newsAria" aria-label="Noticia: deslizá para cambiar, tocá para abrir" style="flex: 1 1 auto; min-height: 0; padding: 13px 16px 11px; display: flex; flex-direction: column">
         <div class="news-slide" style="gap: 6px; flex: 1 1 auto; min-height: 0">
-          <div class="soft" style="font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase"><span data-k="newsLabel">Cuba</span> · <span data-k="newsSource">Noticias</span><span data-k="newsAgo"></span></div>
-          <div data-k="newsTitle" class="clamp" style="font-size: 17px; font-weight: 600; line-height: 1.3; -webkit-line-clamp: 3">Cargando noticias…</div>
+          <div class="soft" style="font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase"><span data-show="newsLabel"><span data-k="newsLabel"></span> · </span><span data-k="newsSource"></span><span data-k="newsAgo"></span></div>
+          <div data-k="newsTitle" class="clamp" style="font-size: 17px; font-weight: 600; line-height: 1.3; -webkit-line-clamp: 3"></div>
           <div data-k="newsSummary" class="clamp soft" style="font-size: 13px; line-height: 1.5; -webkit-line-clamp: 3"></div>
         </div>
         <div class="news-dots" data-news="dots"></div>
@@ -250,25 +251,31 @@
   <!-- ===================== BOTONES Y MENÚ DE OPCIONES ===================== -->
   <div id="topBtns">
     <div class="batt" data-show="batt" style="display: none"><span data-batt></span><span data-k="battPct"></span></div>
-    <button id="standbyBtn" aria-label="Activar standby">
+    <button id="standbyBtn" data-t-aria="standbyAria" aria-label="Activar standby">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-9 9"/></svg>
     </button>
-    <button id="themeBtn" aria-label="Opciones">
+    <button id="themeBtn" data-t-aria="optionsAria" aria-label="Opciones">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
     </button>
   </div>
   <div id="menu" role="menu">
     <div class="mcol">
-      <div class="mlabel">TEMA</div>
-      <button data-theme="dark"><span>Oscuro</span><span class="chk">✓</span></button>
-      <button data-theme="sky"><span>Cielo<small>El color sigue la hora del día</small></span><span class="chk">✓</span></button>
-      <button data-theme="auto"><span>Automático<small>Cielo de día, oscuro de noche</small></span><span class="chk">✓</span></button>
+      <div class="mlabel" data-t="themeLabel">TEMA</div>
+      <button data-theme="dark"><span data-t="dark">Oscuro</span><span class="chk">✓</span></button>
+      <button data-theme="sky"><span><span data-t="sky">Cielo</span><small data-t="skyNote">El color sigue la hora del día</small></span><span class="chk">✓</span></button>
+      <button data-theme="auto"><span><span data-t="auto">Automático</span><small data-t="autoNote">Cielo de día, oscuro de noche</small></span><span class="chk">✓</span></button>
       <div class="mlabel">APP</div>
-      <button id="updateBtn"><span>Actualizar<small id="updateNote">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
-      <button id="icloudBtn"><span>Álbum de iCloud<small id="icloudNote"></small></span><span style="font-size: 18px">☁</span></button>
+      <button id="updateBtn"><span><span data-t="update">Actualizar</span><small id="updateNote" data-t="updateIdle">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
+      <button id="icloudBtn"><span><span data-t="icloud">Álbum de iCloud</span><small id="icloudNote"></small></span><span style="font-size: 18px">☁</span></button>
+    </div>
+    <div class="mcol narrow">
+      <div class="mlabel" data-t="langLabel">IDIOMA</div>
+      <button data-lang="es"><span>Español</span><span class="chk">✓</span></button>
+      <button data-lang="en"><span>English</span><span class="chk">✓</span></button>
+      <button data-lang="nl"><span>Nederlands</span><span class="chk">✓</span></button>
     </div>
     <div class="mcol">
-      <div class="mlabel">IMÁGENES DEL STANDBY</div>
+      <div class="mlabel" data-t="standbyImages">IMÁGENES DEL STANDBY</div>
       <div id="artOptions"></div>
     </div>
   </div>
@@ -305,10 +312,10 @@
       <div data-k="time" style="font-size: 150px; font-weight: 200; line-height: 1; letter-spacing: -5px"></div>
       <div style="display: flex; align-items: center; gap: 14px; font-size: 16px">
         <span data-k="dateShort"></span><span>·</span><span><span data-k="temp"></span> <span data-k="condLower"></span></span>
-        <span data-show="alarm" style="display: flex; align-items: center; gap: 14px"><span>·</span><span>Alarma <span data-k="alarm"></span></span></span>
+        <span data-show="alarm" style="display: flex; align-items: center; gap: 14px"><span>·</span><span><span data-t="alarm">Alarma</span> <span data-k="alarm"></span></span></span>
         <span class="batt" data-show="batt" style="display: none; gap: 14px"><span>·</span><span class="batt"><span data-batt></span><span data-k="battPct"></span></span></span>
       </div>
-      <div style="font-size: 12px; color: #6E6253; padding-top: 18px">Tocá la pantalla para volver</div>
+      <div data-t="tapBack" style="font-size: 12px; color: #6E6253; padding-top: 18px">Tocá la pantalla para volver</div>
     </div>
   </div>
 </div>
@@ -322,10 +329,11 @@ const CONFIG = {
   LAT: 50.8882,
   LON: 5.9795,
   TIMEZONE: 'Europe/Amsterdam',
+  LANG: 'auto',             // 'es', 'en', 'nl' o 'auto' (el idioma del teléfono). También se elige en el menú.
 
   // URL del Cloudflare Worker (ver README): trae las noticias y las fotos familiares de iCloud. Vacío = sin ninguna de las dos.
   NEWS_URL: 'https://noticias-cuba.rlarinf.workers.dev',
-  NEWS_LABEL: 'Cuba',       // etiqueta que va antes del nombre del medio (los medios se eligen en worker.js)
+  NEWS_LABEL: 'Cuba',       // etiqueta antes del nombre del medio (los medios se eligen en worker.js, que puede cambiarla por medio)
   NEWS_ROTATE_SECONDS: 30,
 
   // Standby
@@ -371,6 +379,95 @@ const store = {
 };
 const state = { weather: store.get('weather', null), news: store.get('news', []), newsIdx: 0 };
 
+/* ---------- Idiomas: español, inglés y neerlandés ----------
+   Orden: ?lang= en la URL, lo elegido en el menú, CONFIG.LANG y por último el idioma del teléfono (si no es uno de estos, inglés). */
+const I18N = {
+  es: {
+    locale: 'es-ES',
+    dateLong: (d, m) => `${d} de ${m}`, dateUpper: (d, m) => `${d} DE ${m.toUpperCase()}`,
+    themeLabel: 'TEMA', dark: 'Oscuro', sky: 'Cielo', skyNote: 'El color sigue la hora del día',
+    auto: 'Automático', autoNote: 'Cielo de día, oscuro de noche', langLabel: 'IDIOMA', standbyImages: 'IMÁGENES DEL STANDBY',
+    update: 'Actualizar', updateIdle: 'Baja la última versión', updateBusy: 'Buscando la última versión…', updateOffline: 'Sin conexión, probá más tarde',
+    icloud: 'Álbum de iCloud', loading: 'Cargando…', loadingNews: 'Cargando noticias…', news: 'Noticias',
+    noNewsUrl: 'Configurá NEWS_URL para ver noticias', feelsLabel: 'Sens.', alarm: 'Alarma', tapBack: 'Tocá la pantalla para volver',
+    standbyAria: 'Activar standby', optionsAria: 'Opciones', newsAria: 'Noticia: deslizá para cambiar, tocá para abrir',
+    maxmin: (a, b) => `Máx ${a}° · Mín ${b}°`, today: 'Hoy', hour: 'h',
+    rainNow: mm => mm == null ? 'Lluvia · ahora' : mm > 0 ? `Lluvia · ${mm} mm` : 'Sin lluvia · ahora',
+    rainSky: mm => mm == null ? 'lluvia 2 h' : mm > 0 ? `lluvia 2 h · ${mm} mm` : 'sin lluvia 2 h', rainAhead: '→ +2 h',
+    wx: { clear: ['Despejado', 'Soleado'], clearNight: ['Noche despejada', 'Soleado'], mostly: ['Mayormente despejado', 'Soleado'],
+          partly: ['Parcialmente nublado', 'Variable'], cloudy: ['Nublado', 'Nublado'], fog: ['Niebla', 'Niebla'], drizzle: ['Llovizna', 'Llovizna'],
+          lightRain: ['Lluvia débil', 'Lluvia'], rain: ['Lluvia', 'Lluvia'], heavyRain: ['Lluvia fuerte', 'Lluvia'], ice: ['Lluvia helada', 'Hielo'],
+          snow: ['Nieve', 'Nieve'], showers: ['Chubascos', 'Lluvia'], snowShowers: ['Chubascos de nieve', 'Nieve'], storm: ['Tormenta', 'Tormenta'] },
+    family: 'Fotos familiares', icloudAlbum: 'Álbum compartido de iCloud', bingNote: 'Fotos 16:9 a pantalla completa', photoOfDay: 'foto del día',
+    nyc: 'Nueva York', smk: 'SMK Dinamarca', smkNote: 'Galería Nacional, Copenhague', publicDomain: 'dominio público',
+    connected: (n, c) => `Conectado: ${n || 'álbum'}${c ? ` · ${c} fotos` : ''}`, tapToPaste: 'Tocá para pegar el link del álbum',
+    icloudPrompt: 'Pegá el link público del álbum compartido de iCloud.\nDejalo vacío para desconectarlo.',
+    badLink: 'Ese link no parece de un álbum compartido', noWorker: 'Falta configurar NEWS_URL (el worker)', connecting: 'Conectando…',
+    readFail: 'No se pudo leer el álbum: ', oldWorker: 'falta actualizar el worker en Cloudflare',
+    demoArt: ['Título del cuadro', 'Artista, año', 'Museo · dominio público']
+  },
+  en: {
+    locale: 'en-GB',
+    dateLong: (d, m) => `${d} ${m}`, dateUpper: (d, m) => `${d} ${m.toUpperCase()}`,
+    themeLabel: 'THEME', dark: 'Dark', sky: 'Sky', skyNote: 'Colours follow the time of day',
+    auto: 'Automatic', autoNote: 'Sky by day, dark at night', langLabel: 'LANGUAGE', standbyImages: 'STANDBY IMAGES',
+    update: 'Update', updateIdle: 'Get the latest version', updateBusy: 'Looking for the latest version…', updateOffline: 'No connection, try again later',
+    icloud: 'iCloud album', loading: 'Loading…', loadingNews: 'Loading news…', news: 'News',
+    noNewsUrl: 'Set NEWS_URL to see the news', feelsLabel: 'Feels', alarm: 'Alarm', tapBack: 'Tap the screen to go back',
+    standbyAria: 'Start standby', optionsAria: 'Options', newsAria: 'News: swipe to change, tap to open',
+    maxmin: (a, b) => `Max ${a}° · Min ${b}°`, today: 'Today', hour: 'h',
+    rainNow: mm => mm == null ? 'Rain · now' : mm > 0 ? `Rain · ${mm} mm` : 'No rain · now',
+    rainSky: mm => mm == null ? 'rain 2 h' : mm > 0 ? `rain 2 h · ${mm} mm` : 'no rain 2 h', rainAhead: '→ +2 h',
+    wx: { clear: ['Clear', 'Sunny'], clearNight: ['Clear night', 'Sunny'], mostly: ['Mostly clear', 'Sunny'],
+          partly: ['Partly cloudy', 'Mixed'], cloudy: ['Cloudy', 'Cloudy'], fog: ['Fog', 'Fog'], drizzle: ['Drizzle', 'Drizzle'],
+          lightRain: ['Light rain', 'Rain'], rain: ['Rain', 'Rain'], heavyRain: ['Heavy rain', 'Rain'], ice: ['Freezing rain', 'Ice'],
+          snow: ['Snow', 'Snow'], showers: ['Showers', 'Showers'], snowShowers: ['Snow showers', 'Snow'], storm: ['Thunderstorm', 'Storm'] },
+    family: 'Family photos', icloudAlbum: 'Shared iCloud album', bingNote: 'Full-screen 16:9 photos', photoOfDay: 'photo of the day',
+    nyc: 'New York', smk: 'SMK Denmark', smkNote: 'National Gallery, Copenhagen', publicDomain: 'public domain',
+    connected: (n, c) => `Connected: ${n || 'album'}${c ? ` · ${c} photos` : ''}`, tapToPaste: 'Tap to paste the album link',
+    icloudPrompt: 'Paste the public link of the shared iCloud album.\nLeave it empty to disconnect it.',
+    badLink: "That link doesn't look like a shared album", noWorker: 'NEWS_URL (the worker) is not set', connecting: 'Connecting…',
+    readFail: "Couldn't read the album: ", oldWorker: 'the worker in Cloudflare needs updating',
+    demoArt: ['Painting title', 'Artist, year', 'Museum · public domain']
+  },
+  nl: {
+    locale: 'nl-NL',
+    dateLong: (d, m) => `${d} ${m}`, dateUpper: (d, m) => `${d} ${m.toUpperCase()}`,
+    themeLabel: 'THEMA', dark: 'Donker', sky: 'Hemel', skyNote: 'De kleur volgt het uur van de dag',
+    auto: 'Automatisch', autoNote: 'Overdag hemel, ’s nachts donker', langLabel: 'TAAL', standbyImages: 'STANDBY-BEELDEN',
+    update: 'Bijwerken', updateIdle: 'Haal de nieuwste versie op', updateBusy: 'Nieuwste versie zoeken…', updateOffline: 'Geen verbinding, probeer het later',
+    icloud: 'iCloud-album', loading: 'Laden…', loadingNews: 'Nieuws laden…', news: 'Nieuws',
+    noNewsUrl: 'Stel NEWS_URL in om nieuws te zien', feelsLabel: 'Voelt', alarm: 'Wekker', tapBack: 'Tik op het scherm om terug te gaan',
+    standbyAria: 'Standby starten', optionsAria: 'Opties', newsAria: 'Nieuws: veeg om te wisselen, tik om te openen',
+    maxmin: (a, b) => `Max ${a}° · Min ${b}°`, today: 'Vandaag', hour: 'u',
+    rainNow: mm => mm == null ? 'Regen · nu' : mm > 0 ? `Regen · ${mm} mm` : 'Geen regen · nu',
+    rainSky: mm => mm == null ? 'regen 2 u' : mm > 0 ? `regen 2 u · ${mm} mm` : 'geen regen 2 u', rainAhead: '→ +2 u',
+    wx: { clear: ['Helder', 'Zonnig'], clearNight: ['Heldere nacht', 'Zonnig'], mostly: ['Overwegend helder', 'Zonnig'],
+          partly: ['Half bewolkt', 'Wisselend'], cloudy: ['Bewolkt', 'Bewolkt'], fog: ['Mist', 'Mist'], drizzle: ['Motregen', 'Motregen'],
+          lightRain: ['Lichte regen', 'Regen'], rain: ['Regen', 'Regen'], heavyRain: ['Zware regen', 'Regen'], ice: ['IJzel', 'IJzel'],
+          snow: ['Sneeuw', 'Sneeuw'], showers: ['Buien', 'Buien'], snowShowers: ['Sneeuwbuien', 'Sneeuw'], storm: ['Onweer', 'Onweer'] },
+    family: 'Familiefoto’s', icloudAlbum: 'Gedeeld iCloud-album', bingNote: 'Schermvullende 16:9-foto’s', photoOfDay: 'foto van de dag',
+    nyc: 'New York', smk: 'SMK Denemarken', smkNote: 'Nationale Galerie, Kopenhagen', publicDomain: 'publiek domein',
+    connected: (n, c) => `Verbonden: ${n || 'album'}${c ? ` · ${c} foto’s` : ''}`, tapToPaste: 'Tik om de albumlink te plakken',
+    icloudPrompt: 'Plak de openbare link van het gedeelde iCloud-album.\nLaat het leeg om de verbinding te verbreken.',
+    badLink: 'Die link lijkt niet van een gedeeld album', noWorker: 'NEWS_URL (de worker) is niet ingesteld', connecting: 'Verbinden…',
+    readFail: 'Kon het album niet lezen: ', oldWorker: 'de worker in Cloudflare moet worden bijgewerkt',
+    demoArt: ['Titel van het schilderij', 'Kunstenaar, jaar', 'Museum · publiek domein']
+  }
+};
+function pickLang() {
+  const ok = l => (l = String(l || '').slice(0, 2).toLowerCase()) in I18N ? l : '';
+  const conf = String(CONFIG.LANG || 'auto').toLowerCase();
+  return ok(new URLSearchParams(location.search).get('lang')) || ok(store.get('lang', '')) || (conf !== 'auto' && ok(conf)) ||
+    (navigator.languages || [navigator.language]).map(ok).find(Boolean) || 'en';
+}
+let lang = pickLang();
+function t(key, ...args) {
+  const v = key in I18N[lang] ? I18N[lang][key] : I18N.es[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
+const LOCALE = () => I18N[lang].locale;
+
 /* ---------- Escalado: diseño fijo 760×360 ajustado a la pantalla ---------- */
 const stage = $('#stage');
 function fit() {
@@ -388,7 +485,7 @@ function ago(iso) {
   if (!isFinite(m) || m < 0) return '';
   if (m < 60) return `${m} min`;
   const h = Math.round(m / 60);
-  return h < 24 ? `${h} h` : `${Math.round(h / 24)} d`;
+  return h < 24 ? `${h} ${t('hour')}` : `${Math.round(h / 24)} d`;
 }
 
 /* ---------- Reloj y fecha ---------- */
@@ -397,18 +494,17 @@ function tick() {
   const now = clockNow();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
-  const weekday = now.toLocaleDateString('es-ES', { weekday: 'long' });
-  const month = now.toLocaleDateString('es-ES', { month: 'long' });
+  const weekday = now.toLocaleDateString(LOCALE(), { weekday: 'long' });
+  const month = now.toLocaleDateString(LOCALE(), { month: 'long' });
   const day = now.getDate();
   setK('time', `${hh}:${mm}`);
   setK('weekdayUpper', weekday.toUpperCase());
-  setK('dateLong', `${day} de ${month}`);
-  setK('dateUpper', `${day} DE ${month.toUpperCase()}`);
+  setK('dateLong', t('dateLong', day, month));
+  setK('dateUpper', t('dateUpper', day, month));
   setK('day2', String(day).padStart(2, '0'));
   setK('monthUpper', month.toUpperCase());
   setK('dateShort', `${weekday} ${day} ${month.slice(0, 3)}`);
   setK('place', CONFIG.PLACE);
-  setK('newsLabel', CONFIG.NEWS_LABEL);
   setK('alarm', CONFIG.ALARM);
   showK('alarm', !!CONFIG.ALARM);
   const minute = now.getHours() * 60 + now.getMinutes();
@@ -430,21 +526,22 @@ const ICONS = {
   storm: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8a3.5 3.5 0 0 0 1 7z"/><path d="M12 15l-2 4h4l-2 4"/>'
 };
 function wmo(code, isDay) {   // [texto, ícono, texto corto para el pronóstico]
-  const c = Number(code);
-  if (c === 0) return [isDay ? 'Despejado' : 'Noche despejada', isDay ? 'sun' : 'moon', 'Soleado'];
-  if (c === 1) return ['Mayormente despejado', isDay ? 'partly' : 'moon', 'Soleado'];
-  if (c === 2) return ['Parcialmente nublado', 'partly', 'Variable'];
-  if (c === 3) return ['Nublado', 'cloud', 'Nublado'];
-  if (c === 45 || c === 48) return ['Niebla', 'fog', 'Niebla'];
-  if (c >= 51 && c <= 57) return ['Llovizna', 'rain', 'Llovizna'];
-  if (c === 61) return ['Lluvia débil', 'rain', 'Lluvia'];
-  if (c === 63) return ['Lluvia', 'rain', 'Lluvia'];
-  if (c === 65) return ['Lluvia fuerte', 'rain', 'Lluvia'];
-  if (c === 66 || c === 67) return ['Lluvia helada', 'rain', 'Hielo'];
-  if (c >= 71 && c <= 77) return ['Nieve', 'snow', 'Nieve'];
-  if (c >= 80 && c <= 82) return ['Chubascos', 'rain', 'Lluvia'];
-  if (c === 85 || c === 86) return ['Chubascos de nieve', 'snow', 'Nieve'];
-  if (c >= 95) return ['Tormenta', 'storm', 'Tormenta'];
+  const c = Number(code), W = t('wx');
+  const r = (k, icon) => [W[k][0], icon, W[k][1]];
+  if (c === 0) return r(isDay ? 'clear' : 'clearNight', isDay ? 'sun' : 'moon');
+  if (c === 1) return r('mostly', isDay ? 'partly' : 'moon');
+  if (c === 2) return r('partly', 'partly');
+  if (c === 3) return r('cloudy', 'cloud');
+  if (c === 45 || c === 48) return r('fog', 'fog');
+  if (c >= 51 && c <= 57) return r('drizzle', 'rain');
+  if (c === 61) return r('lightRain', 'rain');
+  if (c === 63) return r('rain', 'rain');
+  if (c === 65) return r('heavyRain', 'rain');
+  if (c === 66 || c === 67) return r('ice', 'rain');
+  if (c >= 71 && c <= 77) return r('snow', 'snow');
+  if (c >= 80 && c <= 82) return r('showers', 'rain');
+  if (c === 85 || c === 86) return r('snowShowers', 'snow');
+  if (c >= 95) return r('storm', 'storm');
   return ['', 'cloud', ''];
 }
 const svgIcon = (name, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
@@ -483,14 +580,15 @@ function forecastDays() {
   return (w.days || []).filter(x => x.d >= today).slice(0, 7);
 }
 function renderWeather() {
-  const w = state.weather; if (!w) return;
+  const w = state.weather;
+  if (!w) { setK('cond', t('loading')); setK('maxmin', t('maxmin', '--', '--')); setK('rainLabel', t('rainNow', null)); setK('rainShortSky', t('rainSky', null)); return; }
   const r = Math.round;
   const [cond, icon] = wmo(w.code, w.isDay);
   const td = forecastDays()[0];
   if (td && td.d === ymd(clockNow())) { w.max = td.max; w.min = td.min; }
   setK('temp', `${r(w.temp)}°`); setK('feels', `${r(w.feels)}°`); setK('wind', String(r(w.wind)));
   setK('cond', cond); setK('condLower', cond.toLowerCase());
-  setK('maxmin', `Máx ${r(w.max)}° · Mín ${r(w.min)}°`); setK('maxminShort', `${r(w.max)}° / ${r(w.min)}°`);
+  setK('maxmin', t('maxmin', r(w.max), r(w.min))); setK('maxminShort', `${r(w.max)}° / ${r(w.min)}°`);
   $$('[data-icon="wx"]').forEach(el => {
     const inStandby = !!el.closest('#standby');
     el.innerHTML = svgIcon(icon, inStandby ? 22 : 18, inStandby ? '#fff' : 'currentColor');
@@ -498,8 +596,9 @@ function renderWeather() {
   const rain = (w.rain && w.rain.length ? w.rain : new Array(8).fill(0)).map(v => Number(v) || 0);
   const maxv = Math.max(0.5, ...rain);
   const total = rain.reduce((a, b) => a + b, 0);
-  setK('rainLabel', total > 0 ? `Lluvia · ${total.toFixed(1)} mm` : 'Sin lluvia · ahora');
-  setK('rainShortSky', total > 0 ? `lluvia 2 h · ${total.toFixed(1)} mm` : 'sin lluvia 2 h');
+  const mm = total > 0 ? total.toFixed(1) : 0;
+  setK('rainLabel', t('rainNow', mm));
+  setK('rainShortSky', t('rainSky', mm));
   $$('[data-rain]').forEach(box => {
     const sky = box.dataset.rain === 'sky';
     const H = sky ? 26 : 20;
@@ -523,7 +622,7 @@ function renderForecast() {
     box.innerHTML = days.map(x => {
       const [, icon, short] = wmo(x.code, 1);
       const [y, m, d] = x.d.split('-').map(Number);
-      const name = x.d === today ? 'Hoy' : cap(new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', ''));
+      const name = x.d === today ? t('today') : cap(new Date(y, m - 1, d).toLocaleDateString(LOCALE(), { weekday: 'short' }).replace('.', ''));
       return `<div class="fc-day${x.d === today ? ' today' : ''}"><span class="fc-name">${name}</span>${svgIcon(icon, 20, sky ? '#fff' : FC_COLORS[icon])}` +
         `<span class="fc-txt">${short}</span><span class="fc-t"><b>${r(x.max)}°</b> <span>${r(x.min)}°</span></span></div>`;
     }).join('');
@@ -547,9 +646,11 @@ async function loadNews() {
 }
 function renderNews() {
   const n = state.news;
+  const label = !n.length || !('label' in n[state.newsIdx % n.length]) ? CONFIG.NEWS_LABEL : n[state.newsIdx % n.length].label;
+  setK('newsLabel', label || ''); showK('newsLabel', !!label);
   if (!n.length) {
-    setK('newsSource', 'Noticias'); setK('newsSourceUpper', 'NOTICIAS'); setK('newsAgo', ''); setK('newsAgoUpper', '');
-    setK('newsTitle', CONFIG.NEWS_URL ? 'Cargando noticias…' : 'Configurá NEWS_URL para ver noticias');
+    setK('newsSource', t('news')); setK('newsSourceUpper', t('news').toUpperCase()); setK('newsAgo', ''); setK('newsAgoUpper', '');
+    setK('newsTitle', CONFIG.NEWS_URL ? t('loadingNews') : t('noNewsUrl'));
     setK('newsSummary', ''); return;
   }
   const it = n[state.newsIdx % n.length];
@@ -643,7 +744,7 @@ function isDaylight() {
 }
 function applyTheme() {
   const t = themePref === 'auto' ? (isDaylight() ? 'sky' : 'dark') : themePref;
-  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky'); document.body.classList.add(t); }
+  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky'); document.body.classList.add(t); syncRain(); }
   $$('#menu [data-theme]').forEach(b => b.classList.toggle('sel', b.dataset.theme === themePref));
 }
 /* ---------- Cielo: 4 colores del degradado según el momento del día, mezclados minuto a minuto ---------- */
@@ -712,25 +813,225 @@ function updateSky() {
   if (showClouds) classes.add('wx-clouds');
   if (showClouds || wx.fx) classes.add('wx-anim');
   ['wx-clouds', 'wx-anim', 'wx-rain', 'wx-drizzle', 'wx-heavy', 'wx-storm', 'wx-snow', 'wx-fog'].forEach(k => el.classList.toggle(k, classes.has(k)));
-}
-/* Texturas de gotas y copos: un SVG chico que se repite (las posiciones son fijas, pseudoaleatorias) */
-function fxTile(size, count, seed, drop) {
-  const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  let shapes = '';
-  for (let k = 0; k < count; k++) {
-    const x = rand() * (size - 8) + 6, y = rand() * (size - 24) + 2, len = 12 + rand() * 10;   // gotas algo inclinadas, enteras dentro del cuadro
-    shapes += drop ? `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - len * 0.22).toFixed(1)}" y2="${(y + len).toFixed(1)}" stroke="#fff" stroke-width="${(0.8 + rand() * 0.6).toFixed(1)}" stroke-linecap="round" opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`
-                   : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1 + rand() * 2).toFixed(1)}" fill="#fff" opacity="${(0.55 + rand() * 0.45).toFixed(2)}"/>`;
+  // Lluvia: intensidad por el código del tiempo, cantidad de gotas por los mm de los próximos 15 min, inclinación por el viento real
+  if (classes.has('wx-rain')) {
+    const w = state.weather, mmh = ((w.rain && w.rain[0]) || 0) * 4;
+    rainFX.set({ intensity: wx.fx, wind: Number(w.wind) || 0, night: night > 0.5, factor: mmh < 0.5 ? 0.8 : mmh < 2 ? 1 : mmh < 6 ? 1.2 : 1.4 });
   }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${shapes}</svg>`)}")`;
+  syncRain();
 }
-[['--drops', 140, 12, 11, true], ['--drops2', 140, 12, 23, true], ['--flakes', 150, 16, 13, false]]
-  .forEach(([name, size, count, seed, drop]) => $('#layout-sky').style.setProperty(name, fxTile(size, count, seed, drop)));
+/* Textura de copos: un SVG chico que se repite (las posiciones son fijas, pseudoaleatorias) */
+(function makeFlakes() {
+  let seed = 13; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, size = 150;
+  let dots = '';
+  for (let k = 0; k < 16; k++) dots += `<circle cx="${(rand() * (size - 8) + 6).toFixed(1)}" cy="${(rand() * (size - 24) + 2).toFixed(1)}" r="${(1 + rand() * 2).toFixed(1)}" fill="#fff" opacity="${(0.55 + rand() * 0.45).toFixed(2)}"/>`;
+  $('#layout-sky').style.setProperty('--flakes', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${dots}</svg>`)}")`);
+})();
 (function makeStars() {   // posiciones fijas (pseudoaleatorias) para que no salten al recargar
   let seed = 7; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sh = Array.from({ length: 46 }, () => `${Math.round(rand() * 760)}px ${Math.round(rand() * 240)}px 0 ${rand() < 0.15 ? 1 : 0}px rgba(255,255,255,${(0.35 + rand() * 0.5).toFixed(2)})`);
   $('#layout-sky .sky-stars').style.boxShadow = sh.join(',');
 })();
+
+/* ---------- Lluvia (canvas): gotas que caen con profundidad, salpicaduras en las tarjetas y gotas en el vidrio ----------
+   1. Gotas independientes: las cercanas son más largas, rápidas y claras; el viento real las inclina. Se dibujan en
+      3 grupos por profundidad, cada uno con un solo trazo, para que sea liviano.
+   2. Salpicaduras: las gotas cercanas que pegan en el borde de arriba de las tarjetas o en el piso.
+   3. Gotas en el vidrio: aparecen, se juntan, y las grandes escurren a tirones dejando un rastro.
+   Corre a 30 cuadros por segundo y solo mientras llueve, con el tema cielo a la vista. Si el teléfono no llega a 30,
+   baja sola la resolución (y después la cantidad de gotas) y se acuerda para la próxima vez. */
+function RainFX(canvas) {
+  const W = 760, H = 360, ctx = canvas.getContext('2d');
+  const RES_STEPS = [3, 2, 1.5, 1];
+  const native = () => Math.min(3, Math.round(devicePixelRatio * (stage.getBoundingClientRect().width / 760 || 1) * 2) / 2) || 1;
+  // Lo que se guardó la última vez que bajó la calidad; en cada carga de la página se prueba un nivel más arriba,
+  // así un mal momento no la deja baja para siempre (si sigue sin llegar a 30, vuelve a bajar en unos segundos).
+  let res0 = store.get('rainRes', 3), cut0 = store.get('rainCut', 1);
+  if (cut0 < 1) cut0 = Math.min(1, cut0 + 0.25);
+  else res0 = RES_STEPS[Math.max(0, RES_STEPS.indexOf(res0) - 1)] || 3;
+  const o = { intensity: 'rain', amount: 0.75, factor: 1, glassAmount: 1, wind: 18, fps: 30, night: false, res: Math.min(res0, native()), cut: cut0 };
+  const PRESET = {                 // gotas en pantalla, velocidad, largo del trazo, ancho, gotas nuevas en el vidrio por segundo y máximo
+    drizzle: { n: 140, speed: 0.55, len: 0.55, width: 0.8,  glassRate: 7, glassMax: 70, big: 0.15 },
+    rain:    { n: 150, speed: 1,    len: 1,    width: 1,    glassRate: 4, glassMax: 45, big: 0.5 },
+    heavy:   { n: 260, speed: 1.15, len: 1.15, width: 1.1,  glassRate: 7, glassMax: 60, big: 0.8 },
+    storm:   { n: 320, speed: 1.25, len: 1.25, width: 1.15, glassRate: 8, glassMax: 65, big: 0.9 }
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // "Quitar animaciones": se dibuja un cuadro quieto
+  let drops = [], splashes = [], glass = [], surfaces = [], running = false, last = 0, lastDraw = 0, raf = 0;
+  const stats = { frames: 0, since: 0, slow: 0, warm: 0 };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const P = () => PRESET[o.intensity] || PRESET.rain;
+  const slant = () => Math.tan(Math.min(25, o.wind / 50 * 22) * Math.PI / 180);
+
+  function resize() { canvas.width = Math.round(W * o.res); canvas.height = Math.round(H * o.res); ctx.setTransform(o.res, 0, 0, o.res, 0, 0); }
+  function newDrop(d, anywhere) {
+    const p = P(), z = Math.pow(Math.random(), 1.5);               // más gotas lejanas que cercanas
+    d.z = z;
+    d.vy = (480 + 680 * z) * p.speed * rand(0.9, 1.1);
+    d.vx = d.vy * slant();
+    d.len = d.vy * 0.03 * p.len;                                     // largo del trazo = lo que recorre en ~1/33 s
+    d.y = anywhere ? rand(-d.len, H) : rand(-H * 0.25, -d.len);
+    d.x = rand(-d.vx * (H / d.vy), W);                              // con viento nacen más a la izquierda
+    return d;
+  }
+  function setDropCount() {
+    const n = Math.round(P().n * o.amount * o.factor * o.cut);
+    while (drops.length < n) drops.push(newDrop({}, true));
+    drops.length = n;
+  }
+  function splash(x, y, z) {
+    for (let i = 0, k = z > 0.8 ? 4 : 3; i < k; i++) splashes.push({ x, y: y - 0.5, vx: rand(-70, 70), vy: rand(-150, -60) * (0.6 + z * 0.5), life: 0, max: rand(0.18, 0.32) });
+  }
+  // Gotas en el vidrio: una textura de gota dibujada una vez y reutilizada en distintos tamaños
+  const sprite = (() => {
+    const R = 32, c = document.createElement('canvas'); c.width = c.height = R * 2 + 4;
+    const g = c.getContext('2d'), cx = R + 2, cy = R + 2;
+    let gr = g.createRadialGradient(cx, cy + R * 0.12, R * 0.5, cx, cy, R);       // borde oscuro (refracción en el borde)
+    gr.addColorStop(0, 'rgba(10,15,30,0)'); gr.addColorStop(0.82, 'rgba(10,15,30,0.42)'); gr.addColorStop(1, 'rgba(10,15,30,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    gr = g.createRadialGradient(cx, cy + R * 0.38, 0, cx, cy, R * 0.9);           // cuerpo: aclara, más abajo (el cielo se ve invertido)
+    gr.addColorStop(0, 'rgba(255,255,255,0.42)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0.04)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 0.86, 0, 7); g.fill();
+    gr = g.createRadialGradient(cx - R * 0.3, cy - R * 0.36, 0, cx - R * 0.3, cy - R * 0.36, R * 0.32);   // brillo
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx - R * 0.3, cy - R * 0.36, R * 0.32, 0, 7); g.fill();
+    return c;
+  })();
+  const dropSize = p => 1 + Math.pow(Math.random(), 2.2) * 5 * (0.5 + p.big);   // muchas chicas, algunas medianas y pocas grandes
+  function addGlass(x, y, r, life) { glass.push({ x, y, r, life: life || rand(25, 50), age: 0, slide: false, vy: 0, pause: 0, trail: 0, seed: Math.random() * 10 }); }
+  function seedGlass() {                                             // al empezar a llover ya hay algunas gotas
+    const p = P(), n = Math.round(p.glassMax * o.glassAmount * 0.6);
+    for (let i = 0; i < n; i++) { addGlass(rand(0, W), rand(0, H), dropSize(p)); glass[glass.length - 1].age = rand(0.5, 20); }
+  }
+  function updateGlass(dt) {
+    const p = P();
+    if (glass.length < p.glassMax * o.glassAmount && Math.random() < p.glassRate * o.glassAmount * dt) addGlass(rand(0, W), rand(0, H * 0.85), dropSize(p));
+    for (let i = glass.length - 1; i >= 0; i--) {
+      const d = glass[i];
+      d.age += dt;
+      if (!d.slide) {
+        if (d.r > 3.3 && Math.random() < dt * 0.25) { d.slide = true; d.vy = 0; }
+        if (d.age > d.life + 2) glass.splice(i, 1);
+        continue;
+      }
+      if (d.pause > 0) d.pause -= dt;                                 // escurre a tirones: acelera, a veces se frena un instante
+      else {
+        d.vy = Math.min(d.vy + 260 * dt, 20 + d.r * 14);
+        if (Math.random() < dt * 1.2) { d.pause = rand(0.1, 0.5); d.vy = 0; }
+      }
+      const dy = d.vy * dt;
+      d.y += dy; d.x += Math.sin(d.y * 0.08 + d.seed) * 0.15;
+      d.trail += dy;
+      if (d.trail > rand(5, 9)) {                                     // deja gotitas atrás y pierde un poco de agua
+        d.trail = 0; d.r -= 0.05;
+        addGlass(d.x + rand(-0.6, 0.6), d.y - d.r * 1.2, rand(0.45, 1.0), rand(5, 12));
+      }
+      for (let j = glass.length - 1; j >= 0; j--) {                   // se junta con las gotas que encuentra
+        const s = glass[j];
+        if (s === d || s.slide) continue;
+        const dx = s.x - d.x, dyy = s.y - d.y, rr = (s.r + d.r) * 0.8;
+        if (dx * dx + dyy * dyy < rr * rr) { d.r = Math.min(7, Math.sqrt(d.r * d.r + s.r * s.r)); glass.splice(j, 1); if (j < i) i--; }
+      }
+      if (d.r < 2.2) d.slide = false;
+      if (d.y - d.r > H) glass.splice(i, 1);
+    }
+  }
+  function step(dt) {
+    for (const d of drops) {
+      const py = d.y;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.z > 0.55) for (const s of surfaces) {
+        if (py < s.y && d.y >= s.y && d.x > s.x0 && d.x < s.x1) { if (Math.random() < 0.7) splash(d.x, s.y, d.z); newDrop(d); break; }
+      }
+      if (d.y - d.len > H || d.x > W + 40) newDrop(d);
+    }
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i]; s.life += dt;
+      if (s.life > s.max) { splashes.splice(i, 1); continue; }
+      s.vy += 900 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    }
+    updateGlass(dt);
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const tint = o.night ? '205,215,240' : '235,240,250', fade = o.night ? 0.8 : 1, p = P();
+    ctx.lineCap = 'round';
+    for (const [a, b, w, al] of [[0, 0.33, 0.7, 0.16], [0.33, 0.66, 1.0, 0.26], [0.66, 1.01, 1.5, 0.38]]) {   // [profundidad desde, hasta, ancho, opacidad]
+      ctx.beginPath();
+      for (const d of drops) {
+        if (d.z < a || d.z >= b) continue;
+        const k = d.len / d.vy;
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.vx * k, d.y - d.len);
+      }
+      ctx.strokeStyle = `rgba(${tint},${al * fade})`; ctx.lineWidth = w * p.width; ctx.stroke();
+    }
+    if (splashes.length) {
+      ctx.fillStyle = `rgb(${tint})`;
+      for (const s of splashes) { ctx.globalAlpha = 0.7 * fade * (1 - s.life / s.max); ctx.fillRect(s.x - 0.8, s.y - 0.8, 1.6, 1.6); }
+    }
+    for (const d of glass) {
+      const a = d.age < 0.4 ? d.age / 0.4 : d.age > d.life ? Math.max(0, 1 - (d.age - d.life) / 2) : 1;
+      if (a <= 0) continue;
+      const sy = d.slide ? 1.25 : 1.05;
+      ctx.globalAlpha = a;
+      ctx.drawImage(sprite, d.x - d.r, d.y - d.r * sy, d.r * 2, d.r * 2 * sy);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function degrade() {                                               // el teléfono no llega: menos resolución, después menos gotas
+    const i = RES_STEPS.indexOf(o.res);
+    if (i >= 0 && i < RES_STEPS.length - 1) { o.res = RES_STEPS[i + 1]; store.set('rainRes', o.res); resize(); }
+    else if (o.cut > 0.5) { o.cut = Math.round((o.cut - 0.25) * 100) / 100; store.set('rainCut', o.cut); setDropCount(); }
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (now - lastDraw < 1000 / o.fps - 4) return;                   // 30 cuadros por segundo
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; lastDraw = now;
+    step(dt); draw();
+    stats.frames++;
+    if (now - stats.since >= 1000) {
+      const fps = stats.frames * 1000 / (now - stats.since);
+      stats.frames = 0; stats.since = now;
+      if (++stats.warm > 3) { stats.slow = fps < o.fps * 0.8 ? stats.slow + 1 : 0; if (stats.slow >= 3) { stats.slow = 0; degrade(); } }
+    }
+  }
+  return {
+    set(opts) {
+      const reset = (opts.intensity && opts.intensity !== o.intensity) || (opts.wind != null && Math.abs(opts.wind - o.wind) > 3);
+      Object.assign(o, opts);
+      if (reset) drops = [];
+      setDropCount();
+    },
+    surfaces(list) { surfaces = list; },
+    get running() { return running; },
+    start() {
+      if (running) return;
+      running = true;
+      if (!glass.length) seedGlass();
+      if (still) { step(0); draw(); return; }
+      last = 0; lastDraw = 0; stats.frames = 0; stats.warm = 0; stats.slow = 0; stats.since = performance.now();
+      raf = requestAnimationFrame(frame);
+    },
+    stop() { if (!running) return; running = false; cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); glass = []; splashes = []; },
+    resize() { o.res = Math.min(o.res, native()); resize(); }
+  };
+}
+const rainFX = RainFX($('#layout-sky .fx-canvas'));
+rainFX.resize();
+/* Bordes de arriba de las tarjetas (y el piso), donde salpican las gotas */
+function rainSurfaces() {
+  const sr = stage.getBoundingClientRect(), k = sr.width / 760 || 1;
+  const list = $$('#layout-sky .glass, #layout-sky .app').map(el => { const r = el.getBoundingClientRect(); return { x0: (r.left - sr.left) / k + 8, x1: (r.right - sr.left) / k - 8, y: (r.top - sr.top) / k + 1 }; });
+  list.push({ x0: -50, x1: 810, y: 360 });
+  rainFX.surfaces(list);
+}
+/* Llueve en la pantalla solo con el tema cielo a la vista, sin standby y con la página visible */
+function syncRain() {
+  const on = document.body.classList.contains('sky') && $('#layout-sky').classList.contains('wx-rain') && !document.body.classList.contains('covered') && !document.hidden;
+  if (on && !rainFX.running) { rainSurfaces(); rainFX.start(); }
+  else if (!on) rainFX.stop();
+}
+addEventListener('resize', () => { rainFX.resize(); if (rainFX.running) rainSurfaces(); });
 
 $('#themeBtn').addEventListener('click', e => { e.stopPropagation(); $('#menu').classList.toggle('open'); });
 $('#standbyBtn').addEventListener('click', e => { e.stopPropagation(); clearTimeout(idleTimer); enterStandby(); });
@@ -739,11 +1040,23 @@ $$('#menu [data-theme]').forEach(b => b.addEventListener('click', e => {
 }));
 document.addEventListener('click', () => $('#menu').classList.remove('open'));
 
+/* Idioma: traduce los textos fijos (data-t) y vuelve a pintar todo lo que arma el código */
+function applyLang() {
+  document.documentElement.lang = lang;
+  $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $$('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  $$('#menu [data-lang]').forEach(b => b.classList.toggle('sel', b.dataset.lang === lang));
+  tick(); renderWeather(); renderNews(); renderArtOptions(); renderIcloudNote();
+}
+$$('#menu [data-lang]').forEach(b => b.addEventListener('click', e => {
+  e.stopPropagation(); lang = b.dataset.lang; store.set('lang', lang); applyLang();
+}));
+
 /* Actualizar: baja la página ignorando la caché del navegador y recarga. Sin red, avisa y no recarga. */
 $('#updateBtn').addEventListener('click', async e => {
   e.stopPropagation();
-  const note = $('#updateNote'), idle = 'Baja la última versión';
-  note.textContent = 'Buscando la última versión…';
+  const note = $('#updateNote');
+  note.textContent = t('updateBusy');
   try {
     if (!navigator.onLine) throw new Error('offline');   // sin red el service worker devolvería la copia guardada
     const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
@@ -752,8 +1065,8 @@ $('#updateBtn').addEventListener('click', async e => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     location.reload();
   } catch (err) {
-    note.textContent = 'Sin conexión, probá más tarde';
-    setTimeout(() => { note.textContent = idle; }, 4000);
+    note.textContent = t('updateOffline');
+    setTimeout(() => { note.textContent = t('updateIdle'); }, 4000);
   }
 });
 
@@ -777,7 +1090,7 @@ const shuffle = a => a.sort(() => Math.random() - 0.5);
 const isLandscape = (w, h) => w && h && w >= h * 1.15;
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const monthYear = iso => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('es', { month: 'long', year: 'numeric' }) : ''; };
+const monthYear = iso => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' }) : ''; };
 /* Dos formatos de link de álbum compartido, con dos servicios distintos de Apple (el worker sabe leer los dos):
    'ck' https://photos.icloud.com/shared/album/TOKEN (nuevos)   'ss' https://www.icloud.com/sharedalbum/#TOKEN (viejos) */
 function parseAlbumLink(text) {
@@ -795,7 +1108,7 @@ async function icloudFetch(album, n) {
   const r = await fetch(u, { cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-  if (!('photos' in d)) throw new Error('falta actualizar el worker en Cloudflare');   // el worker viejo solo devuelve noticias
+  if (!('photos' in d)) throw new Error(t('oldWorker'));   // el worker viejo solo devuelve noticias
   return d;
 }
 
@@ -804,13 +1117,13 @@ async function icloudFetch(album, n) {
    'auto' decide al cargar: cover si la foto es bien apaisada, contain (con fondo difuminado) si es vertical o 4:3
    available(): si devuelve false la fuente no aparece en el menú ni se usa */
 const ART_SOURCES = [
-  { id: 'icloud', name: 'Fotos familiares', get note() { return icloud.name ? 'iCloud · ' + icloud.name : 'Álbum compartido de iCloud'; },
+  { id: 'icloud', get name() { return t('family'); }, get note() { return icloud.name ? 'iCloud · ' + icloud.name : t('icloudAlbum'); },
     available: () => !!(icloud.token && CONFIG.NEWS_URL), async batch() {
       const d = await icloudFetch(icloud, 8);
       if (d.name !== icloud.name || d.count !== icloud.count) { icloud = { ...icloud, name: d.name, count: d.count }; store.set('icloud', icloud); }
       return d.photos.map(p => ({ src: p.url, title: p.caption, artist: p.by, date: monthYear(p.date), fit: 'auto', license: d.name || 'iCloud' }));
   } },
-  { id: 'bing', name: 'Bing', note: 'Fotos 16:9 a pantalla completa', async batch() {
+  { id: 'bing', name: 'Bing', get note() { return t('bingNote'); }, async batch() {
       if (!art.bing) {   // archivo del repo github.com/niumoo/bing-wallpaper: ~2100 fotos desde 2021, se actualiza a diario
         const r = await fetch('https://raw.githubusercontent.com/niumoo/bing-wallpaper/main/bing-wallpaper.md');
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -820,7 +1133,7 @@ const ART_SOURCES = [
       return Array.from({ length: 8 }, () => art.bing[rnd(art.bing.length)]).filter(Boolean)
         .map(b => ({ src: `https://www.bing.com/th?id=${b.id}_1920x1080.jpg`,
           fallback: `https://www.bing.com/th?id=${b.id}_UHD.jpg&w=1920&h=1080&rs=1&c=4`,
-          title: b.title, artist: b.artist, fit: 'cover', license: 'foto del día' }));
+          title: b.title, artist: b.artist, fit: 'cover', licKey: 'photoOfDay' }));
   } },
   { id: 'aic', name: 'Art Institute of Chicago', note: 'Chicago', async batch() {
       const total = store.get('artTotal', 2000);
@@ -841,7 +1154,7 @@ const ART_SOURCES = [
         .map(a => ({ src: a.images.web.url, title: a.title,
           artist: ((a.creators && a.creators[0] && a.creators[0].description) || '').replace(/\s*\(.*\)\s*$/, ''), date: a.creation_date }));
   } },
-  { id: 'met', name: 'The Met', note: 'Nueva York', async batch() {
+  { id: 'met', name: 'The Met', get note() { return t('nyc'); }, async batch() {
       if (!art.metIds) {
         const d = await getJSON('https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&departmentId=11&q=painting');
         art.metIds = d.objectIDs || [];
@@ -851,7 +1164,7 @@ const ART_SOURCES = [
       return objs.filter(o => o && o.isPublicDomain && o.primaryImageSmall)
         .map(o => ({ src: o.primaryImageSmall, title: o.title, artist: o.artistDisplayName, date: o.objectDate, check: true }));
   } },
-  { id: 'smk', name: 'SMK Dinamarca', note: 'Galería Nacional, Copenhague', async batch() {
+  { id: 'smk', get name() { return t('smk'); }, get note() { return t('smkNote'); }, async batch() {
       const filters = '[has_image:true],[public_domain:true],[object_names:maleri]';
       const d = await getJSON('https://api.smk.dk/api/v1/art/search/?keys=*&filters=' + encodeURIComponent(filters) + '&offset=' + rnd(4500) + '&rows=40');
       const name = c => (c || '').includes(',') ? c.split(',').map(x => x.trim()).reverse().join(' ') : (c || '');
@@ -884,12 +1197,12 @@ function renderArtOptions() {
 /* Álbum de iCloud: se pega el link una vez desde el menú y queda guardado en el teléfono */
 function renderIcloudNote(msg) {
   $('#icloudNote').textContent = msg || (icloud.token
-    ? `Conectado: ${icloud.name || 'álbum'}${icloud.count ? ` · ${icloud.count} fotos` : ''}`
-    : 'Tocá para pegar el link del álbum');
+    ? t('connected', icloud.name, icloud.count)
+    : t('tapToPaste'));
 }
 $('#icloudBtn').addEventListener('click', async e => {
   e.stopPropagation();
-  const input = prompt('Pegá el link público del álbum compartido de iCloud.\nDejalo vacío para desconectarlo.', icloud.token ? albumLink(icloud) : '');
+  const input = prompt(t('icloudPrompt'), icloud.token ? albumLink(icloud) : '');
   if (input === null) return;   // cancelado
   const text = input.trim();
   if (!text) {
@@ -898,16 +1211,16 @@ $('#icloudBtn').addEventListener('click', async e => {
     renderArtOptions(); renderIcloudNote(); return;
   }
   const album = parseAlbumLink(text);
-  if (!album) return renderIcloudNote('Ese link no parece de un álbum compartido');
-  if (!CONFIG.NEWS_URL) return renderIcloudNote('Falta configurar NEWS_URL (el worker)');
-  renderIcloudNote('Conectando…');
+  if (!album) return renderIcloudNote(t('badLink'));
+  if (!CONFIG.NEWS_URL) return renderIcloudNote(t('noWorker'));
+  renderIcloudNote(t('connecting'));
   try {
     const d = await icloudFetch(album, 1);
     icloud = { ...album, name: d.name, count: d.count };
     store.set('icloud', icloud);
     artOff = artOff.filter(x => x !== 'icloud'); store.set('artOff', artOff);
     renderArtOptions(); renderIcloudNote();
-  } catch (err) { renderIcloudNote('No se pudo leer el álbum: ' + err.message); }
+  } catch (err) { renderIcloudNote(t('readFail') + err.message); }
 });
 
 async function fillArtPool() {
@@ -915,7 +1228,7 @@ async function fillArtPool() {
   const sources = shuffle(artEnabled().slice());
   for (const s of sources.slice(0, 3)) {            // prueba hasta 3 fuentes si alguna falla
     try {
-      const items = (await s.batch()).filter(a => a.src).map(a => ({ ...a, sourceId: s.id, credit: s.name }));
+      const items = (await s.batch()).filter(a => a.src).map(a => ({ ...a, sourceId: s.id }));
       if (items.length) { art.pool = art.pool.concat(shuffle(items).slice(0, 8)); break; }
       if (s.id === 'aic') store.set('artTotal', 2000);
     } catch (e) { console.warn('cuadros', s.id, e); }
@@ -923,7 +1236,7 @@ async function fillArtPool() {
   art.loading = false;
 }
 async function nextArt(tries = 0) {
-  if (DEMO) { $('#artTitle').textContent = 'Título del cuadro'; $('#artArtist').textContent = 'Artista, año'; $('#artCredit').textContent = 'Museo · dominio público'; return; }
+  if (DEMO) { [$('#artTitle').textContent, $('#artArtist').textContent, $('#artCredit').textContent] = t('demoArt'); return; }
   if (tries > 6) return;
   if (!art.pool.length) await fillArtPool();
   const a = art.pool.shift(); if (!a) return;
@@ -940,7 +1253,8 @@ async function nextArt(tries = 0) {
     img.src = src; img.style.objectFit = fit; $('#artBg').style.backgroundImage = `url("${src}")`;
     $('#artTitle').textContent = a.title || '';
     $('#artArtist').textContent = [a.artist, a.date].filter(Boolean).join(', ');
-    $('#artCredit').textContent = `${a.credit} · ${a.license || 'dominio público'}`;
+    const s = ART_SOURCES.find(x => x.id === a.sourceId);   // nombre y licencia se traducen al mostrar
+    $('#artCredit').textContent = `${s ? s.name : ''} · ${a.licKey ? t(a.licKey) : a.license || t('publicDomain')}`;
     img.classList.add('on');
   }, 600);
 }
@@ -956,14 +1270,14 @@ function checkStandbyMode(force) {
   if (!force && wantNight === isNightShown && ($('#standby').classList.contains('show') || isNightShown)) return;
   $('#night').classList.toggle('show', wantNight);
   $('#standby').classList.toggle('show', !wantNight);
-  document.body.classList.add('covered');
+  document.body.classList.add('covered'); syncRain();
   clearInterval(artTimer);
   if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * 60000); }
 }
 function exitStandby() {
   standbyOn = false; clearInterval(artTimer);
   $('#standby').classList.remove('show'); $('#night').classList.remove('show');
-  document.body.classList.remove('covered');
+  document.body.classList.remove('covered'); syncRain();
   resetIdle();
 }
 function resetIdle() {
@@ -975,7 +1289,7 @@ document.addEventListener('pointerdown', () => { if (!standbyOn) resetIdle(); },
 
 /* Si se abre YouTube u otra app, la página queda oculta: se pausa todo y al volver arranca de cero */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); }
+  if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); syncRain(); }
   else { exitStandby(); requestWakeLock(); loadWeather(); }
 });
 
@@ -1033,11 +1347,10 @@ if (DEMO) {
 }
 
 /* ---------- Arranque ---------- */
-tick(); renderWeather(); renderNews();
+applyLang();
 setInterval(tick, 1000);
 loadWeather(); setInterval(loadWeather, 15 * 60000);
 loadNews(); setInterval(loadNews, 15 * 60000);
-renderArtOptions(); renderIcloudNote();
 if (!DEMO) fillArtPool();
 resetIdle(); requestWakeLock(); initBattery();
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});

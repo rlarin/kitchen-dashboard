@@ -1,7 +1,7 @@
 // Cloudflare Worker del dashboard. Devuelve JSON con CORS abierto, para que la página lo pueda leer.
 //
-// 1. Noticias (sin parámetros): junta CiberCuba, 14ymedio y Diario de Cuba.
-//    Respuesta: { "items": [ { source, title, summary, published, link }, ... ] }
+// 1. Noticias (sin parámetros): junta los medios de FEEDS.
+//    Respuesta: { "items": [ { source, label?, title, summary, published, link }, ... ] }
 //    Se guarda en caché 15 minutos para no cargar a los medios.
 //
 // 2. Fotos familiares (?icloud=TOKEN&kind=ck|ss&n=8): fotos al azar de un álbum compartido de iCloud con link público.
@@ -13,16 +13,18 @@
 //    En CloudKit los links de Apple vencen a los 15 minutos, así que cada foto apunta a este mismo worker
 //    (?icloud=TOKEN&kind=ck&img=...&m=...), que pide un link nuevo en el momento y devuelve la imagen.
 
+// label (opcional) reemplaza a NEWS_LABEL de la página para ese medio; '' = sin etiqueta
 const FEEDS = [
   { source: 'CiberCuba', url: 'https://www.cibercuba.com/rss.xml' },
   { source: '14ymedio', url: 'https://www.14ymedio.com/rss' },
-  { source: 'Diario de Cuba', url: 'https://diariodecuba.com/rss.xml' }
+  { source: 'Diario de Cuba', url: 'https://diariodecuba.com/rss.xml' },
+  { source: 'NL Times', label: '', url: 'https://nltimes.nl/rssfeed2' }
 ];
 const PER_SOURCE = 6;        // noticias por medio
 const MAX_AGE_HOURS = 72;    // se descartan noticias más viejas que esto
 const CACHE_SECONDS = 900;   // 15 minutos
 const UA = 'Mozilla/5.0 (compatible; CocinaDashboard/1.0)';
-const VERSION = 4;            // subir este número al cambiar el código: descarta la caché anterior
+const VERSION = 5;            // subir este número al cambiar el código: descarta la caché anterior
 
 export default {
   async fetch(request, env, ctx) {
@@ -258,6 +260,7 @@ async function readFeed(feed) {
     if (!it.summary && it.link) it.summary = await metaDescription(it.link); // CiberCuba no trae resumen en el RSS
     out.push({
       source: feed.source,
+      ...('label' in feed ? { label: feed.label } : {}),
       title: it.title,
       summary: trim(it.summary, 320),
       published: new Date(it.time).toISOString(),
