@@ -214,6 +214,7 @@
       <button data-theme="auto"><span>Automático<small>Claro de día, oscuro de noche</small></span><span class="chk">✓</span></button>
       <div class="mlabel">APP</div>
       <button id="updateBtn"><span>Actualizar<small id="updateNote">Baja la última versión</small></span><span style="font-size: 18px">↻</span></button>
+      <button id="icloudBtn"><span>Álbum de iCloud<small id="icloudNote"></small></span><span style="font-size: 18px">☁</span></button>
     </div>
     <div class="mcol">
       <div class="mlabel">IMÁGENES DEL STANDBY</div>
@@ -271,7 +272,7 @@ const CONFIG = {
   LON: 5.9795,
   TIMEZONE: 'Europe/Amsterdam',
 
-  // URL del Cloudflare Worker de noticias (ver README). Vacío = sin noticias.
+  // URL del Cloudflare Worker (ver README): trae las noticias y las fotos familiares de iCloud. Vacío = sin ninguna de las dos.
   NEWS_URL: 'https://noticias-cuba.rlarinf.workers.dev',
   NEWS_ROTATE_SECONDS: 30,
 
@@ -585,6 +586,7 @@ $$('[data-app]').forEach(a => { a.href = APP_LINKS[a.dataset.app] || '#'; });
 /* ---------- Standby: fotos panorámicas de Bing y cuadros de museos (dominio público) ---------- */
 let idleTimer = null, artTimer = null, standbyOn = false;
 const art = { pool: [], loading: false, metIds: null, bing: null };
+let icloud = store.get('icloud', {});   // { token, name, count }: el link del álbum vive solo en este teléfono (el repo es público)
 function isNight() {
   const h = new Date().getHours();
   return CONFIG.NIGHT_START_HOUR > CONFIG.NIGHT_END_HOUR
@@ -595,10 +597,28 @@ const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => a.sort(() => Math.random() - 0.5);
 const isLandscape = (w, h) => w && h && w >= h * 1.15;
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const monthYear = iso => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('es', { month: 'long', year: 'numeric' }) : ''; };
+async function icloudFetch(token, n) {
+  const u = new URL(CONFIG.NEWS_URL); u.searchParams.set('icloud', token); u.searchParams.set('n', n);
+  const r = await fetch(u, { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+  if (!('photos' in d)) throw new Error('falta actualizar el worker en Cloudflare');   // el worker viejo solo devuelve noticias
+  return d;
+}
 
 /* Cada fuente devuelve una lista de { src, fallback, title, artist, date, check, fit, license }
-   fit: 'cover' llena la pantalla recortando un poco (fotos); por defecto 'contain' (los cuadros no se recortan) */
+   fit: 'cover' llena la pantalla recortando un poco (fotos); por defecto 'contain' (los cuadros no se recortan);
+   'auto' decide al cargar: cover si la foto es bien apaisada, contain (con fondo difuminado) si es vertical o 4:3
+   available(): si devuelve false la fuente no aparece en el menú ni se usa */
 const ART_SOURCES = [
+  { id: 'icloud', name: 'Fotos familiares', get note() { return icloud.name ? 'iCloud · ' + icloud.name : 'Álbum compartido de iCloud'; },
+    available: () => !!(icloud.token && CONFIG.NEWS_URL), async batch() {
+      const d = await icloudFetch(icloud.token, 8);
+      if (d.name !== icloud.name || d.count !== icloud.count) { icloud = { ...icloud, name: d.name, count: d.count }; store.set('icloud', icloud); }
+      return d.photos.map(p => ({ src: p.url, title: p.caption, artist: p.by, date: monthYear(p.date), fit: 'auto', license: d.name || 'iCloud' }));
+  } },
   { id: 'bing', name: 'Bing', note: 'Fotos 16:9 a pantalla completa', async batch() {
       if (!art.bing) {   // archivo del repo github.com/niumoo/bing-wallpaper: ~2100 fotos desde 2021, se actualiza a diario
         const r = await fetch('https://raw.githubusercontent.com/niumoo/bing-wallpaper/main/bing-wallpaper.md');
@@ -652,11 +672,13 @@ const ART_SOURCES = [
   } }
 ];
 let artOff = store.get('artOff', []);
-const artEnabled = () => ART_SOURCES.filter(s => !artOff.includes(s.id));
+const artAvailable = () => ART_SOURCES.filter(s => !s.available || s.available());
+const artEnabled = () => artAvailable().filter(s => !artOff.includes(s.id));
 
 function renderArtOptions() {
-  $('#artOptions').innerHTML = ART_SOURCES.map(s =>
-    `<button data-art="${s.id}" class="${artOff.includes(s.id) ? '' : 'sel'}"><span>${s.name}<small>${s.note}</small></span><span class="box"><span>✓</span></span></button>`).join('');
+  if (!artEnabled().length) { artOff = []; store.set('artOff', artOff); }   // p. ej. se desconectó el álbum y era la única marcada
+  $('#artOptions').innerHTML = artAvailable().map(s =>
+    `<button data-art="${s.id}" class="${artOff.includes(s.id) ? '' : 'sel'}"><span>${esc(s.name)}<small>${esc(s.note)}</small></span><span class="box"><span>✓</span></span></button>`).join('');
   $$('#artOptions [data-art]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     const id = b.dataset.art;
@@ -667,6 +689,36 @@ function renderArtOptions() {
     renderArtOptions();
   }));
 }
+
+/* Álbum de iCloud: se pega el link una vez desde el menú y queda guardado en el teléfono */
+function renderIcloudNote(msg) {
+  $('#icloudNote').textContent = msg || (icloud.token
+    ? `Conectado: ${icloud.name || 'álbum'}${icloud.count ? ` · ${icloud.count} fotos` : ''}`
+    : 'Tocá para pegar el link del álbum');
+}
+$('#icloudBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  const input = prompt('Pegá el link del álbum compartido de iCloud (con "Sitio web público" activado).\nDejalo vacío para desconectarlo.',
+    icloud.token ? 'https://www.icloud.com/sharedalbum/#' + icloud.token : '');
+  if (input === null) return;   // cancelado
+  const text = input.trim();
+  if (!text) {
+    icloud = {}; store.set('icloud', icloud);
+    art.pool = art.pool.filter(a => a.sourceId !== 'icloud');
+    renderArtOptions(); renderIcloudNote(); return;
+  }
+  const m = text.match(/#([A-Za-z0-9]{10,40})\s*$/) || text.match(/^([A-Za-z0-9]{10,40})$/);
+  if (!m) return renderIcloudNote('Ese link no parece de un álbum compartido');
+  if (!CONFIG.NEWS_URL) return renderIcloudNote('Falta configurar NEWS_URL (el worker)');
+  renderIcloudNote('Conectando…');
+  try {
+    const d = await icloudFetch(m[1], 1);
+    icloud = { token: m[1], name: d.name, count: d.count };
+    store.set('icloud', icloud);
+    artOff = artOff.filter(x => x !== 'icloud'); store.set('artOff', artOff);
+    renderArtOptions(); renderIcloudNote();
+  } catch (err) { renderIcloudNote('No se pudo leer el álbum: ' + err.message); }
+});
 
 async function fillArtPool() {
   if (art.loading) return; art.loading = true;
@@ -691,10 +743,11 @@ async function nextArt(tries = 0) {
   catch (e) { if (!a.fallback) return nextArt(tries + 1); try { im = await tryLoad(a.fallback); } catch (e2) { return nextArt(tries + 1); } }
   if (a.check && !isLandscape(im.naturalWidth, im.naturalHeight)) return nextArt(tries + 1);   // The Met no da medidas antes
   const src = im.src;
+  const fit = a.fit === 'auto' ? (im.naturalWidth >= im.naturalHeight * 1.6 ? 'cover' : 'contain') : (a.fit || 'contain');
   const img = $('#artImg');
   img.classList.remove('on');
   setTimeout(() => {
-    img.src = src; img.style.objectFit = a.fit || 'contain'; $('#artBg').style.backgroundImage = `url("${src}")`;
+    img.src = src; img.style.objectFit = fit; $('#artBg').style.backgroundImage = `url("${src}")`;
     $('#artTitle').textContent = a.title || '';
     $('#artArtist').textContent = [a.artist, a.date].filter(Boolean).join(', ');
     $('#artCredit').textContent = `${a.credit} · ${a.license || 'dominio público'}`;
@@ -787,7 +840,7 @@ tick(); renderWeather(); renderNews();
 setInterval(tick, 1000);
 loadWeather(); setInterval(loadWeather, 15 * 60000);
 loadNews(); setInterval(loadNews, 15 * 60000);
-renderArtOptions();
+renderArtOptions(); renderIcloudNote();
 if (!DEMO) fillArtPool();
 resetIdle(); requestWakeLock(); initBattery();
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});

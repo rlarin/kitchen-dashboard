@@ -1,6 +1,6 @@
 # Dashboard de cocina (P20 Lite)
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos familiares de iCloud, fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
 
 ## Archivos
 
@@ -8,7 +8,7 @@ Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próxim
 |---|---|
 | `index.html` | El dashboard completo (todo en un archivo) |
 | `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Para instalarlo como app a pantalla completa |
-| `worker.js` | Proxy de noticias para Cloudflare (no va en GitHub Pages) |
+| `worker.js` | Proxy de noticias y fotos de iCloud para Cloudflare (no va en GitHub Pages) |
 
 ## 1. Publicarlo en GitHub Pages
 
@@ -30,6 +30,30 @@ Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta e
 5. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y subí el cambio.
 
 Fuentes: CiberCuba, 14ymedio y Diario de Cuba. Se actualizan cada 15 minutos y rotan cada 30 segundos. Tocar la noticia la abre en el navegador.
+
+## 2b. Fotos familiares de iCloud
+
+El standby puede mostrar fotos de un **álbum compartido** de iCloud. Solo funcionan los álbumes compartidos con **Sitio web público** activado: la fototeca de iCloud y la Fototeca compartida no se pueden leer desde una página web.
+
+**Una vez, en Cloudflare:** el mismo worker de las noticias trae las fotos. Si ya lo tenías, entrá al worker > **Edit code**, pegá el `worker.js` nuevo y **Deploy**.
+
+**En el iPhone:**
+
+1. **Fotos > Álbumes > + > Nuevo álbum compartido**. Ponele un nombre (por ejemplo "Cocina") y agregá fotos.
+2. Abrí el álbum, tocá el ícono de **personas** y activá **Sitio web público**.
+3. Tocá **Compartir enlace** y mandátelo (por WhatsApp o correo) para abrirlo en el teléfono de la cocina.
+
+**En el teléfono de la cocina:**
+
+1. Copiá el link (`https://www.icloud.com/sharedalbum/#...`).
+2. Botón de **opciones** > **Álbum de iCloud** > pegá el link > **Aceptar**. Debajo aparece "Conectado: nombre del álbum · N fotos".
+3. En **Imágenes del standby** aparece **Fotos familiares**. Para ver solo fotos de la familia, desmarcá las demás.
+
+Para cambiar de álbum, tocá **Álbum de iCloud** otra vez y pegá otro link. Para desconectarlo, dejalo vacío.
+
+Cómo se ven: las fotos horizontales bien anchas llenan la pantalla; las verticales y las 4:3 se muestran enteras con un fondo difuminado a los lados, para no cortar caras. Abajo a la derecha aparecen la descripción de la foto (si tiene), quién la subió y el mes. Los videos del álbum se saltean. Las fotos nuevas que agregues al álbum aparecen solas.
+
+**Privacidad:** cualquiera que tenga el link puede ver el álbum. Por eso el link no está en el código (este repo es público): queda guardado solo en el teléfono, y el worker lo usa en cada pedido sin guardarlo. Poné en ese álbum solo fotos que no te moleste que se vean con el link.
 
 ## 3. Instalarlo en el teléfono
 
@@ -59,7 +83,7 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | Opción | Qué hace | Valor actual |
 |---|---|---|
 | `PLACE`, `LAT`, `LON` | Ubicación del clima | Heerlen |
-| `NEWS_URL` | URL del worker de noticias | vacío |
+| `NEWS_URL` | URL del worker (noticias y fotos de iCloud) | el worker de `noticias-cuba` |
 | `IDLE_MINUTES` | Minutos sin tocar para entrar en standby | 2 |
 | `ART_ROTATE_MINUTES` | Cada cuánto cambia el cuadro | 5 |
 | `NIGHT_START_HOUR`, `NIGHT_END_HOUR` | Horario del modo noche | 23 a 7 |
@@ -89,6 +113,7 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 ## Fuentes de datos
 
 - Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
+- Fotos familiares: álbum compartido de iCloud vía `worker.js` (misma API que usa la página pública del álbum, como [ghostops/ICloud-Shared-Album](https://github.com/ghostops/ICloud-Shared-Album))
 - Fotos panorámicas: archivo de fotos del día de Bing del repo [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper) (~2100 fotos 16:9 desde 2021, se actualiza a diario; los derechos son de cada fotógrafo, que se muestra en pantalla)
 - Cuadros (solo obras en dominio público, sin key): [Art Institute of Chicago](https://api.artic.edu/docs/), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/), [The Met](https://metmuseum.github.io/) y [SMK, Galería Nacional de Dinamarca](https://open.smk.dk/)
 - Noticias: RSS de CiberCuba, 14ymedio y Diario de Cuba vía `worker.js`
