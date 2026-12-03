@@ -44,14 +44,13 @@
   /* Clima en el cielo: nubes, lluvia, nieve, niebla y relámpagos. Solo se animan transform y opacity (las hace la GPU). */
   #layout-sky .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   #layout-sky .fx > * { position: absolute; display: none; }
-  /* Liviano: una sola capa por efecto, del tamaño de la pantalla, y a pocos cuadros por segundo (steps):
-     lluvia ~23, nieve 15, nubes ~6, niebla ~7. Entre un paso y otro no cambia nada y no hay que redibujar. */
-  #layout-sky .fx-rain, #layout-sky .fx-snow { inset: 0; }
+  /* Nieve, nubes y niebla: una sola capa por efecto, del tamaño de la pantalla, y a pocos cuadros por segundo (steps):
+     nieve 15, nubes ~6, niebla ~7. Entre un paso y otro no cambia nada y no hay que redibujar. La lluvia va en un canvas (RainFX). */
+  #layout-sky .fx-snow { inset: 0; }
+  #layout-sky .fx-canvas { left: 0; top: 0; width: 760px; height: 360px; }
+  #layout-sky .fx-mist { inset: 0; background: linear-gradient(0deg, rgba(220, 228, 240, 0.22), transparent 55%); }
   #layout-sky .fx i { position: absolute; display: block; left: 0; right: 0; top: calc(-1 * var(--tile)); bottom: 0; background-size: var(--tile) var(--tile);
     will-change: transform; animation: sky-fall var(--t) steps(var(--n)) infinite; }
-  #layout-sky .fx-rain i { --tile: 140px; --t: 0.6s; --n: 14; opacity: 0.45; background-image: var(--drops); }
-  #layout-sky.wx-drizzle .fx-rain i { --t: 0.9s; --n: 20; opacity: 0.3; }
-  #layout-sky.wx-heavy .fx-rain i { opacity: 0.6; background-image: var(--drops), var(--drops2); }
   #layout-sky .fx-snow i { --tile: 150px; --t: 9s; --n: 135; opacity: 0.85; background-image: var(--flakes); }
   #layout-sky .fx-clouds { left: 0; top: 0; height: 100%; width: 1520px; background-size: 760px 360px; opacity: var(--cloud-o, 0);
     will-change: transform; animation: sky-drift 260s steps(1520) infinite;
@@ -63,7 +62,7 @@
     background-image: radial-gradient(ellipse 340px 70px at 180px 250px, rgba(255, 255, 255, 0.34), transparent 70%), radial-gradient(ellipse 300px 60px at 560px 300px, rgba(255, 255, 255, 0.3), transparent 70%),
       radial-gradient(ellipse 380px 80px at 420px 170px, rgba(255, 255, 255, 0.22), transparent 70%), radial-gradient(ellipse 260px 56px at 720px 210px, rgba(255, 255, 255, 0.26), transparent 70%); }
   #layout-sky .fx-flash { inset: 0; background: #fff; opacity: 0; animation: sky-flash 9s linear infinite; }
-  #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-rain, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
+  #layout-sky.wx-clouds .fx-clouds, #layout-sky.wx-fog .fx-fog, #layout-sky.wx-rain .fx-canvas, #layout-sky.wx-heavy .fx-mist, #layout-sky.wx-snow .fx-snow, #layout-sky.wx-storm .fx-flash { display: block; }
   @media (prefers-reduced-motion: reduce) { #layout-sky .fx * { animation: none !important; } }
   /* Con algo animado detrás, el desenfoque del vidrio se recalcularía en cada cuadro: se apaga y el vidrio queda algo más opaco */
   #layout-sky.wx-anim .glass, #layout-sky.wx-anim .app { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -208,7 +207,7 @@
   <!-- ===================== TEMA CIELO: el degradado sigue la hora del día ===================== -->
   <div class="layout" id="layout-sky">
     <div class="sky-bg"></div><div class="sky-stars"></div><div class="sky-sun"></div>
-    <div class="fx"><div class="fx-clouds"></div><div class="fx-fog"></div><div class="fx-rain"><i></i></div><div class="fx-snow"><i></i></div><div class="fx-flash"></div></div>
+    <div class="fx"><div class="fx-clouds"></div><div class="fx-fog"></div><canvas class="fx-canvas"></canvas><div class="fx-mist"></div><div class="fx-snow"><i></i></div><div class="fx-flash"></div></div>
     <div class="sky-col" style="flex: 1 1 auto; justify-content: center">
       <div data-k="weekdayUpper" class="soft" style="font-size: 12px; letter-spacing: 3px">JUEVES</div>
       <div data-k="time" style="font-size: 116px; font-weight: 200; line-height: 0.9; letter-spacing: -6px; margin: 4px 0 6px -4px">14:07</div>
@@ -643,7 +642,7 @@ function isDaylight() {
 }
 function applyTheme() {
   const t = themePref === 'auto' ? (isDaylight() ? 'sky' : 'dark') : themePref;
-  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky'); document.body.classList.add(t); }
+  if (!document.body.classList.contains(t)) { document.body.classList.remove('dark', 'sky'); document.body.classList.add(t); syncRain(); }
   $$('#menu [data-theme]').forEach(b => b.classList.toggle('sel', b.dataset.theme === themePref));
 }
 /* ---------- Cielo: 4 colores del degradado según el momento del día, mezclados minuto a minuto ---------- */
@@ -712,25 +711,225 @@ function updateSky() {
   if (showClouds) classes.add('wx-clouds');
   if (showClouds || wx.fx) classes.add('wx-anim');
   ['wx-clouds', 'wx-anim', 'wx-rain', 'wx-drizzle', 'wx-heavy', 'wx-storm', 'wx-snow', 'wx-fog'].forEach(k => el.classList.toggle(k, classes.has(k)));
-}
-/* Texturas de gotas y copos: un SVG chico que se repite (las posiciones son fijas, pseudoaleatorias) */
-function fxTile(size, count, seed, drop) {
-  const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  let shapes = '';
-  for (let k = 0; k < count; k++) {
-    const x = rand() * (size - 8) + 6, y = rand() * (size - 24) + 2, len = 12 + rand() * 10;   // gotas algo inclinadas, enteras dentro del cuadro
-    shapes += drop ? `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - len * 0.22).toFixed(1)}" y2="${(y + len).toFixed(1)}" stroke="#fff" stroke-width="${(0.8 + rand() * 0.6).toFixed(1)}" stroke-linecap="round" opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`
-                   : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1 + rand() * 2).toFixed(1)}" fill="#fff" opacity="${(0.55 + rand() * 0.45).toFixed(2)}"/>`;
+  // Lluvia: intensidad por el código del tiempo, cantidad de gotas por los mm de los próximos 15 min, inclinación por el viento real
+  if (classes.has('wx-rain')) {
+    const w = state.weather, mmh = ((w.rain && w.rain[0]) || 0) * 4;
+    rainFX.set({ intensity: wx.fx, wind: Number(w.wind) || 0, night: night > 0.5, factor: mmh < 0.5 ? 0.8 : mmh < 2 ? 1 : mmh < 6 ? 1.2 : 1.4 });
   }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${shapes}</svg>`)}")`;
+  syncRain();
 }
-[['--drops', 140, 12, 11, true], ['--drops2', 140, 12, 23, true], ['--flakes', 150, 16, 13, false]]
-  .forEach(([name, size, count, seed, drop]) => $('#layout-sky').style.setProperty(name, fxTile(size, count, seed, drop)));
+/* Textura de copos: un SVG chico que se repite (las posiciones son fijas, pseudoaleatorias) */
+(function makeFlakes() {
+  let seed = 13; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, size = 150;
+  let dots = '';
+  for (let k = 0; k < 16; k++) dots += `<circle cx="${(rand() * (size - 8) + 6).toFixed(1)}" cy="${(rand() * (size - 24) + 2).toFixed(1)}" r="${(1 + rand() * 2).toFixed(1)}" fill="#fff" opacity="${(0.55 + rand() * 0.45).toFixed(2)}"/>`;
+  $('#layout-sky').style.setProperty('--flakes', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${dots}</svg>`)}")`);
+})();
 (function makeStars() {   // posiciones fijas (pseudoaleatorias) para que no salten al recargar
   let seed = 7; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sh = Array.from({ length: 46 }, () => `${Math.round(rand() * 760)}px ${Math.round(rand() * 240)}px 0 ${rand() < 0.15 ? 1 : 0}px rgba(255,255,255,${(0.35 + rand() * 0.5).toFixed(2)})`);
   $('#layout-sky .sky-stars').style.boxShadow = sh.join(',');
 })();
+
+/* ---------- Lluvia (canvas): gotas que caen con profundidad, salpicaduras en las tarjetas y gotas en el vidrio ----------
+   1. Gotas independientes: las cercanas son más largas, rápidas y claras; el viento real las inclina. Se dibujan en
+      3 grupos por profundidad, cada uno con un solo trazo, para que sea liviano.
+   2. Salpicaduras: las gotas cercanas que pegan en el borde de arriba de las tarjetas o en el piso.
+   3. Gotas en el vidrio: aparecen, se juntan, y las grandes escurren a tirones dejando un rastro.
+   Corre a 30 cuadros por segundo y solo mientras llueve, con el tema cielo a la vista. Si el teléfono no llega a 30,
+   baja sola la resolución (y después la cantidad de gotas) y se acuerda para la próxima vez. */
+function RainFX(canvas) {
+  const W = 760, H = 360, ctx = canvas.getContext('2d');
+  const RES_STEPS = [3, 2, 1.5, 1];
+  const native = () => Math.min(3, Math.round(devicePixelRatio * (stage.getBoundingClientRect().width / 760 || 1) * 2) / 2) || 1;
+  // Lo que se guardó la última vez que bajó la calidad; en cada carga de la página se prueba un nivel más arriba,
+  // así un mal momento no la deja baja para siempre (si sigue sin llegar a 30, vuelve a bajar en unos segundos).
+  let res0 = store.get('rainRes', 3), cut0 = store.get('rainCut', 1);
+  if (cut0 < 1) cut0 = Math.min(1, cut0 + 0.25);
+  else res0 = RES_STEPS[Math.max(0, RES_STEPS.indexOf(res0) - 1)] || 3;
+  const o = { intensity: 'rain', amount: 0.75, factor: 1, glassAmount: 1, wind: 18, fps: 30, night: false, res: Math.min(res0, native()), cut: cut0 };
+  const PRESET = {                 // gotas en pantalla, velocidad, largo del trazo, ancho, gotas nuevas en el vidrio por segundo y máximo
+    drizzle: { n: 140, speed: 0.55, len: 0.55, width: 0.8,  glassRate: 7, glassMax: 70, big: 0.15 },
+    rain:    { n: 150, speed: 1,    len: 1,    width: 1,    glassRate: 4, glassMax: 45, big: 0.5 },
+    heavy:   { n: 260, speed: 1.15, len: 1.15, width: 1.1,  glassRate: 7, glassMax: 60, big: 0.8 },
+    storm:   { n: 320, speed: 1.25, len: 1.25, width: 1.15, glassRate: 8, glassMax: 65, big: 0.9 }
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // "Quitar animaciones": se dibuja un cuadro quieto
+  let drops = [], splashes = [], glass = [], surfaces = [], running = false, last = 0, lastDraw = 0, raf = 0;
+  const stats = { frames: 0, since: 0, slow: 0, warm: 0 };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const P = () => PRESET[o.intensity] || PRESET.rain;
+  const slant = () => Math.tan(Math.min(25, o.wind / 50 * 22) * Math.PI / 180);
+
+  function resize() { canvas.width = Math.round(W * o.res); canvas.height = Math.round(H * o.res); ctx.setTransform(o.res, 0, 0, o.res, 0, 0); }
+  function newDrop(d, anywhere) {
+    const p = P(), z = Math.pow(Math.random(), 1.5);               // más gotas lejanas que cercanas
+    d.z = z;
+    d.vy = (480 + 680 * z) * p.speed * rand(0.9, 1.1);
+    d.vx = d.vy * slant();
+    d.len = d.vy * 0.03 * p.len;                                     // largo del trazo = lo que recorre en ~1/33 s
+    d.y = anywhere ? rand(-d.len, H) : rand(-H * 0.25, -d.len);
+    d.x = rand(-d.vx * (H / d.vy), W);                              // con viento nacen más a la izquierda
+    return d;
+  }
+  function setDropCount() {
+    const n = Math.round(P().n * o.amount * o.factor * o.cut);
+    while (drops.length < n) drops.push(newDrop({}, true));
+    drops.length = n;
+  }
+  function splash(x, y, z) {
+    for (let i = 0, k = z > 0.8 ? 4 : 3; i < k; i++) splashes.push({ x, y: y - 0.5, vx: rand(-70, 70), vy: rand(-150, -60) * (0.6 + z * 0.5), life: 0, max: rand(0.18, 0.32) });
+  }
+  // Gotas en el vidrio: una textura de gota dibujada una vez y reutilizada en distintos tamaños
+  const sprite = (() => {
+    const R = 32, c = document.createElement('canvas'); c.width = c.height = R * 2 + 4;
+    const g = c.getContext('2d'), cx = R + 2, cy = R + 2;
+    let gr = g.createRadialGradient(cx, cy + R * 0.12, R * 0.5, cx, cy, R);       // borde oscuro (refracción en el borde)
+    gr.addColorStop(0, 'rgba(10,15,30,0)'); gr.addColorStop(0.82, 'rgba(10,15,30,0.42)'); gr.addColorStop(1, 'rgba(10,15,30,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    gr = g.createRadialGradient(cx, cy + R * 0.38, 0, cx, cy, R * 0.9);           // cuerpo: aclara, más abajo (el cielo se ve invertido)
+    gr.addColorStop(0, 'rgba(255,255,255,0.42)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0.04)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 0.86, 0, 7); g.fill();
+    gr = g.createRadialGradient(cx - R * 0.3, cy - R * 0.36, 0, cx - R * 0.3, cy - R * 0.36, R * 0.32);   // brillo
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx - R * 0.3, cy - R * 0.36, R * 0.32, 0, 7); g.fill();
+    return c;
+  })();
+  const dropSize = p => 1 + Math.pow(Math.random(), 2.2) * 5 * (0.5 + p.big);   // muchas chicas, algunas medianas y pocas grandes
+  function addGlass(x, y, r, life) { glass.push({ x, y, r, life: life || rand(25, 50), age: 0, slide: false, vy: 0, pause: 0, trail: 0, seed: Math.random() * 10 }); }
+  function seedGlass() {                                             // al empezar a llover ya hay algunas gotas
+    const p = P(), n = Math.round(p.glassMax * o.glassAmount * 0.6);
+    for (let i = 0; i < n; i++) { addGlass(rand(0, W), rand(0, H), dropSize(p)); glass[glass.length - 1].age = rand(0.5, 20); }
+  }
+  function updateGlass(dt) {
+    const p = P();
+    if (glass.length < p.glassMax * o.glassAmount && Math.random() < p.glassRate * o.glassAmount * dt) addGlass(rand(0, W), rand(0, H * 0.85), dropSize(p));
+    for (let i = glass.length - 1; i >= 0; i--) {
+      const d = glass[i];
+      d.age += dt;
+      if (!d.slide) {
+        if (d.r > 3.3 && Math.random() < dt * 0.25) { d.slide = true; d.vy = 0; }
+        if (d.age > d.life + 2) glass.splice(i, 1);
+        continue;
+      }
+      if (d.pause > 0) d.pause -= dt;                                 // escurre a tirones: acelera, a veces se frena un instante
+      else {
+        d.vy = Math.min(d.vy + 260 * dt, 20 + d.r * 14);
+        if (Math.random() < dt * 1.2) { d.pause = rand(0.1, 0.5); d.vy = 0; }
+      }
+      const dy = d.vy * dt;
+      d.y += dy; d.x += Math.sin(d.y * 0.08 + d.seed) * 0.15;
+      d.trail += dy;
+      if (d.trail > rand(5, 9)) {                                     // deja gotitas atrás y pierde un poco de agua
+        d.trail = 0; d.r -= 0.05;
+        addGlass(d.x + rand(-0.6, 0.6), d.y - d.r * 1.2, rand(0.45, 1.0), rand(5, 12));
+      }
+      for (let j = glass.length - 1; j >= 0; j--) {                   // se junta con las gotas que encuentra
+        const s = glass[j];
+        if (s === d || s.slide) continue;
+        const dx = s.x - d.x, dyy = s.y - d.y, rr = (s.r + d.r) * 0.8;
+        if (dx * dx + dyy * dyy < rr * rr) { d.r = Math.min(7, Math.sqrt(d.r * d.r + s.r * s.r)); glass.splice(j, 1); if (j < i) i--; }
+      }
+      if (d.r < 2.2) d.slide = false;
+      if (d.y - d.r > H) glass.splice(i, 1);
+    }
+  }
+  function step(dt) {
+    for (const d of drops) {
+      const py = d.y;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.z > 0.55) for (const s of surfaces) {
+        if (py < s.y && d.y >= s.y && d.x > s.x0 && d.x < s.x1) { if (Math.random() < 0.7) splash(d.x, s.y, d.z); newDrop(d); break; }
+      }
+      if (d.y - d.len > H || d.x > W + 40) newDrop(d);
+    }
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i]; s.life += dt;
+      if (s.life > s.max) { splashes.splice(i, 1); continue; }
+      s.vy += 900 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    }
+    updateGlass(dt);
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const tint = o.night ? '205,215,240' : '235,240,250', fade = o.night ? 0.8 : 1, p = P();
+    ctx.lineCap = 'round';
+    for (const [a, b, w, al] of [[0, 0.33, 0.7, 0.16], [0.33, 0.66, 1.0, 0.26], [0.66, 1.01, 1.5, 0.38]]) {   // [profundidad desde, hasta, ancho, opacidad]
+      ctx.beginPath();
+      for (const d of drops) {
+        if (d.z < a || d.z >= b) continue;
+        const k = d.len / d.vy;
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.vx * k, d.y - d.len);
+      }
+      ctx.strokeStyle = `rgba(${tint},${al * fade})`; ctx.lineWidth = w * p.width; ctx.stroke();
+    }
+    if (splashes.length) {
+      ctx.fillStyle = `rgb(${tint})`;
+      for (const s of splashes) { ctx.globalAlpha = 0.7 * fade * (1 - s.life / s.max); ctx.fillRect(s.x - 0.8, s.y - 0.8, 1.6, 1.6); }
+    }
+    for (const d of glass) {
+      const a = d.age < 0.4 ? d.age / 0.4 : d.age > d.life ? Math.max(0, 1 - (d.age - d.life) / 2) : 1;
+      if (a <= 0) continue;
+      const sy = d.slide ? 1.25 : 1.05;
+      ctx.globalAlpha = a;
+      ctx.drawImage(sprite, d.x - d.r, d.y - d.r * sy, d.r * 2, d.r * 2 * sy);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function degrade() {                                               // el teléfono no llega: menos resolución, después menos gotas
+    const i = RES_STEPS.indexOf(o.res);
+    if (i >= 0 && i < RES_STEPS.length - 1) { o.res = RES_STEPS[i + 1]; store.set('rainRes', o.res); resize(); }
+    else if (o.cut > 0.5) { o.cut = Math.round((o.cut - 0.25) * 100) / 100; store.set('rainCut', o.cut); setDropCount(); }
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (now - lastDraw < 1000 / o.fps - 4) return;                   // 30 cuadros por segundo
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; lastDraw = now;
+    step(dt); draw();
+    stats.frames++;
+    if (now - stats.since >= 1000) {
+      const fps = stats.frames * 1000 / (now - stats.since);
+      stats.frames = 0; stats.since = now;
+      if (++stats.warm > 3) { stats.slow = fps < o.fps * 0.8 ? stats.slow + 1 : 0; if (stats.slow >= 3) { stats.slow = 0; degrade(); } }
+    }
+  }
+  return {
+    set(opts) {
+      const reset = (opts.intensity && opts.intensity !== o.intensity) || (opts.wind != null && Math.abs(opts.wind - o.wind) > 3);
+      Object.assign(o, opts);
+      if (reset) drops = [];
+      setDropCount();
+    },
+    surfaces(list) { surfaces = list; },
+    get running() { return running; },
+    start() {
+      if (running) return;
+      running = true;
+      if (!glass.length) seedGlass();
+      if (still) { step(0); draw(); return; }
+      last = 0; lastDraw = 0; stats.frames = 0; stats.warm = 0; stats.slow = 0; stats.since = performance.now();
+      raf = requestAnimationFrame(frame);
+    },
+    stop() { if (!running) return; running = false; cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); glass = []; splashes = []; },
+    resize() { o.res = Math.min(o.res, native()); resize(); }
+  };
+}
+const rainFX = RainFX($('#layout-sky .fx-canvas'));
+rainFX.resize();
+/* Bordes de arriba de las tarjetas (y el piso), donde salpican las gotas */
+function rainSurfaces() {
+  const sr = stage.getBoundingClientRect(), k = sr.width / 760 || 1;
+  const list = $$('#layout-sky .glass, #layout-sky .app').map(el => { const r = el.getBoundingClientRect(); return { x0: (r.left - sr.left) / k + 8, x1: (r.right - sr.left) / k - 8, y: (r.top - sr.top) / k + 1 }; });
+  list.push({ x0: -50, x1: 810, y: 360 });
+  rainFX.surfaces(list);
+}
+/* Llueve en la pantalla solo con el tema cielo a la vista, sin standby y con la página visible */
+function syncRain() {
+  const on = document.body.classList.contains('sky') && $('#layout-sky').classList.contains('wx-rain') && !document.body.classList.contains('covered') && !document.hidden;
+  if (on && !rainFX.running) { rainSurfaces(); rainFX.start(); }
+  else if (!on) rainFX.stop();
+}
+addEventListener('resize', () => { rainFX.resize(); if (rainFX.running) rainSurfaces(); });
 
 $('#themeBtn').addEventListener('click', e => { e.stopPropagation(); $('#menu').classList.toggle('open'); });
 $('#standbyBtn').addEventListener('click', e => { e.stopPropagation(); clearTimeout(idleTimer); enterStandby(); });
@@ -956,14 +1155,14 @@ function checkStandbyMode(force) {
   if (!force && wantNight === isNightShown && ($('#standby').classList.contains('show') || isNightShown)) return;
   $('#night').classList.toggle('show', wantNight);
   $('#standby').classList.toggle('show', !wantNight);
-  document.body.classList.add('covered');
+  document.body.classList.add('covered'); syncRain();
   clearInterval(artTimer);
   if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * 60000); }
 }
 function exitStandby() {
   standbyOn = false; clearInterval(artTimer);
   $('#standby').classList.remove('show'); $('#night').classList.remove('show');
-  document.body.classList.remove('covered');
+  document.body.classList.remove('covered'); syncRain();
   resetIdle();
 }
 function resetIdle() {
@@ -975,7 +1174,7 @@ document.addEventListener('pointerdown', () => { if (!standbyOn) resetIdle(); },
 
 /* Si se abre YouTube u otra app, la página queda oculta: se pausa todo y al volver arranca de cero */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); }
+  if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); syncRain(); }
   else { exitStandby(); requestWakeLock(); loadWeather(); }
 });
 
