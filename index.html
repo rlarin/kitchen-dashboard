@@ -75,6 +75,14 @@
   body.dark #topBtns button { color: #9AA3AD; }
   body.light #topBtns button { color: #5C5C58; }
 
+  /* ---------- Batería ---------- */
+  .batt { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .batt [data-batt] { display: flex; align-items: center; gap: 1px; }
+  .batt svg { display: block; }
+  #topBtns .batt { height: 44px; padding: 0 6px; font-size: 13px; font-weight: 500; }
+  body.dark #topBtns .batt { color: #9AA3AD; font-family: Outfit, system-ui, sans-serif; }
+  body.light #topBtns .batt { color: #5C5C58; font-family: 'Space Grotesk', system-ui, sans-serif; }
+
   /* ---------- Standby (cuadros) ---------- */
   .overlay { position: absolute; inset: 0; z-index: 10; display: none; }
   .overlay.show { display: block; }
@@ -190,6 +198,7 @@
 
   <!-- ===================== BOTONES Y MENÚ DE OPCIONES ===================== -->
   <div id="topBtns">
+    <div class="batt" data-show="batt" style="display: none"><span data-batt></span><span data-k="battPct"></span></div>
     <button id="standbyBtn" aria-label="Activar standby">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-9 9"/></svg>
     </button>
@@ -218,6 +227,7 @@
     <img id="artImg" alt="">
     <div class="scrim-top"></div>
     <div class="scrim-bot"></div>
+    <div class="batt shadow" data-show="batt" style="display: none; position: absolute; top: 16px; left: 40px; font-size: 14px; font-weight: 600"><span data-batt></span><span data-k="battPct"></span></div>
     <div class="shadow" style="position: absolute; top: 14px; right: 18px; display: flex; align-items: center; gap: 8px">
       <span data-icon="wx" style="display: flex"></span>
       <div data-k="temp" style="font-size: 24px">--°</div>
@@ -244,6 +254,7 @@
       <div style="display: flex; align-items: center; gap: 14px; font-size: 16px">
         <span data-k="dateShort"></span><span>·</span><span><span data-k="temp"></span> <span data-k="condLower"></span></span>
         <span data-show="alarm" style="display: flex; align-items: center; gap: 14px"><span>·</span><span>Alarma <span data-k="alarm"></span></span></span>
+        <span class="batt" data-show="batt" style="display: none; gap: 14px"><span>·</span><span class="batt"><span data-batt></span><span data-k="battPct"></span></span></span>
       </div>
       <div style="font-size: 12px; color: #6E6253; padding-top: 18px">Tocá la pantalla para volver</div>
     </div>
@@ -723,6 +734,32 @@ document.addEventListener('visibilitychange', () => {
   else { exitStandby(); requestWakeLock(); loadWeather(); }
 });
 
+/* ---------- Batería: dashboard, standby y modo noche ----------
+   La lee Chrome en Android. iPhone/iPad no la exponen a las páginas web, así que ahí el indicador queda oculto. */
+function renderBattery(level, charging) {
+  const low = level <= 0.2 && !charging;
+  const fill = Math.max(1.5, 17.5 * level).toFixed(1);
+  const icon = `<svg width="24" height="12" viewBox="0 0 26 13" fill="none">` +
+    `<rect x="0.75" y="0.75" width="21.5" height="11.5" rx="3" stroke="currentColor" stroke-width="1.5" opacity="0.75"/>` +
+    `<rect x="23.3" y="4.3" width="2" height="4.4" rx="1" fill="currentColor" opacity="0.75"/>` +
+    `<rect x="2.75" y="2.75" width="${fill}" height="7.5" rx="1.5" fill="${low ? '#E5484D' : 'currentColor'}"/></svg>` +
+    (charging ? `<svg width="9" height="12" viewBox="0 0 9 13"><path d="M5.5 0L0 7.5h3.6L2.8 13 9 5.2H5.2z" fill="currentColor"/></svg>` : '');
+  $$('[data-batt]').forEach(el => { if (el.innerHTML !== icon) el.innerHTML = icon; });
+  setK('battPct', Math.round(level * 100) + '%');
+  showK('batt', true);
+}
+async function initBattery() {
+  if (DEMO) return renderBattery(0.76, true);
+  if (!('getBattery' in navigator)) return;
+  try {
+    const b = await navigator.getBattery();
+    const update = () => renderBattery(b.level, b.charging);
+    update();
+    b.addEventListener('levelchange', update);
+    b.addEventListener('chargingchange', update);
+  } catch (e) {}
+}
+
 /* ---------- Pantalla siempre encendida (Wake Lock) ---------- */
 let wakeLock = null;
 async function requestWakeLock() {
@@ -752,7 +789,7 @@ loadWeather(); setInterval(loadWeather, 15 * 60000);
 loadNews(); setInterval(loadNews, 15 * 60000);
 renderArtOptions();
 if (!DEMO) fillArtPool();
-resetIdle(); requestWakeLock();
+resetIdle(); requestWakeLock(); initBattery();
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

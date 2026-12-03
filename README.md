@@ -1,6 +1,6 @@
 # Dashboard de cocina (P20 Lite)
 
-Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
+Pantalla para la cocina con hora, fecha, clima de Heerlen, lluvia de las próximas 2 horas, noticias de Cuba, porcentaje de batería y accesos a YouTube, Claude, Alarmas y Timer. Tiene dos temas (oscuro y claro, o automático según el sol) y un standby con fotos panorámicas de Bing o cuadros de museos que aparece a los 2 minutos sin uso o al tocar el botón de standby. De 23:00 a 07:00 el standby es un reloj tenue de noche.
 
 ## Archivos
 
@@ -75,6 +75,7 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 - **YouTube:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
 - **Tema automático:** claro entre la salida y la puesta del sol en Heerlen, oscuro el resto.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
+- **Batería:** el porcentaje se ve arriba a la derecha del dashboard, arriba a la izquierda en el standby y junto a la fecha en el modo noche. Muestra un rayo mientras carga y se pone rojo por debajo del 20%.
 - **Recarga diaria:** a las 04:00 la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
 
 ## Limitaciones conocidas
@@ -82,6 +83,7 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 - **Alarmas:** una página web no puede leer las alarmas del teléfono. Por eso `ALARM` es un texto fijo.
 - **Reinicio del teléfono:** la app no se abre sola después de reiniciar. Para eso hace falta Fully Kiosk Browser (con licencia).
 - **Accesos a Alarmas y Timer:** usan los accesos estándar de Android. Si el reloj de Huawei no responde, cambiá el link en `APPS` por `intent:#Intent;package=com.android.deskclock;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`.
+- **Batería en iPhone/iPad:** iOS no deja que las páginas web lean la batería, así que ahí el indicador no aparece.
 - **Claude:** si la app no está instalada, abre claude.ai en el navegador.
 
 ## Fuentes de datos
