@@ -33,25 +33,25 @@ Fuentes: CiberCuba, 14ymedio y Diario de Cuba. Se actualizan cada 15 minutos y r
 
 ## 2b. Fotos familiares de iCloud
 
-El standby puede mostrar fotos de un **álbum compartido** de iCloud. Solo funcionan los álbumes compartidos con **Sitio web público** activado: la fototeca de iCloud y la Fototeca compartida no se pueden leer desde una página web.
+El standby puede mostrar fotos de un **álbum compartido** de iCloud que tenga el link público activado. La fototeca de iCloud y la Fototeca compartida no se pueden leer desde una página web.
 
 **Una vez, en Cloudflare:** el mismo worker de las noticias trae las fotos. Si ya lo tenías, entrá al worker > **Edit code**, pegá el `worker.js` nuevo y **Deploy**.
 
 **En el iPhone:**
 
 1. **Fotos > Álbumes > + > Nuevo álbum compartido**. Ponele un nombre (por ejemplo "Cocina") y agregá fotos.
-2. Abrí el álbum, tocá el ícono de **personas** y activá **Sitio web público**.
+2. Abrí el álbum y activá su link público (en iOS más viejos se llama **Sitio web público** y está en el ícono de personas).
 3. Tocá **Compartir enlace** y mandátelo (por WhatsApp o correo) para abrirlo en el teléfono de la cocina.
 
 **En el teléfono de la cocina:**
 
-1. Copiá el link (`https://www.icloud.com/sharedalbum/#...`).
+1. Copiá el link. Sirven los dos formatos: el nuevo (`https://photos.icloud.com/shared/album/...`) y el viejo (`https://www.icloud.com/sharedalbum/#...`).
 2. Botón de **opciones** > **Álbum de iCloud** > pegá el link > **Aceptar**. Debajo aparece "Conectado: nombre del álbum · N fotos".
 3. En **Imágenes del standby** aparece **Fotos familiares**. Para ver solo fotos de la familia, desmarcá las demás.
 
 Para cambiar de álbum, tocá **Álbum de iCloud** otra vez y pegá otro link. Para desconectarlo, dejalo vacío.
 
-Cómo se ven: las fotos horizontales bien anchas llenan la pantalla; las verticales y las 4:3 se muestran enteras con un fondo difuminado a los lados, para no cortar caras. Abajo a la derecha aparecen la descripción de la foto (si tiene), quién la subió y el mes. Los videos del álbum se saltean. Las fotos nuevas que agregues al álbum aparecen solas.
+Cómo se ven: se usa la versión editada de cada foto, así que si la recortás en Fotos (por ejemplo a 16:9) se ve recortada. Las fotos horizontales bien anchas llenan la pantalla; las verticales y las 4:3 se muestran enteras con un fondo difuminado a los lados, para no cortar caras. Abajo a la derecha aparecen la descripción de la foto (si tiene), quién la subió y el mes. Los videos del álbum se saltean. Las fotos nuevas que agregues al álbum aparecen solas.
 
 **Privacidad:** cualquiera que tenga el link puede ver el álbum. Por eso el link no está en el código (este repo es público): queda guardado solo en el teléfono, y el worker lo usa en cada pedido sin guardarlo. Poné en ese álbum solo fotos que no te moleste que se vean con el link.
 
@@ -113,7 +113,7 @@ Arriba a la derecha hay dos botones: el de **standby** (ícono de imagen) lo act
 ## Fuentes de datos
 
 - Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin key)
-- Fotos familiares: álbum compartido de iCloud vía `worker.js` (misma API que usa la página pública del álbum, como [ghostops/ICloud-Shared-Album](https://github.com/ghostops/ICloud-Shared-Album))
+- Fotos familiares: álbum compartido de iCloud vía `worker.js`, con las mismas APIs que usa la página pública del álbum: CloudKit para los links nuevos (como [ha-icloud-shared-album](https://github.com/DeltaEchoFour/ha-icloud-shared-album)) y "sharedstreams" para los viejos (como [ICloud-Shared-Album](https://github.com/ghostops/ICloud-Shared-Album))
 - Fotos panorámicas: archivo de fotos del día de Bing del repo [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper) (~2100 fotos 16:9 desde 2021, se actualiza a diario; los derechos son de cada fotógrafo, que se muestra en pantalla)
 - Cuadros (solo obras en dominio público, sin key): [Art Institute of Chicago](https://api.artic.edu/docs/), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/), [The Met](https://metmuseum.github.io/) y [SMK, Galería Nacional de Dinamarca](https://open.smk.dk/)
 - Noticias: RSS de CiberCuba, 14ymedio y Diario de Cuba vía `worker.js`

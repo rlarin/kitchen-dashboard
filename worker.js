@@ -4,11 +4,14 @@
 //    Respuesta: { "items": [ { source, title, summary, published, link }, ... ] }
 //    Se guarda en caché 15 minutos para no cargar a los medios.
 //
-// 2. Fotos familiares (?icloud=TOKEN&n=8): fotos al azar de un álbum compartido de iCloud con "Sitio web público".
-//    TOKEN es lo que va después de # en el link del álbum (https://www.icloud.com/sharedalbum/#TOKEN).
+// 2. Fotos familiares (?icloud=TOKEN&kind=ck|ss&n=8): fotos al azar de un álbum compartido de iCloud con link público.
+//    TOKEN es el código del link del álbum. Hay dos formatos, con dos servicios distintos de Apple:
+//      kind=ck  https://photos.icloud.com/shared/album/TOKEN   (álbumes nuevos, CloudKit)
+//      kind=ss  https://www.icloud.com/sharedalbum/#TOKEN      (álbumes viejos, "sharedstreams")
 //    El link no se guarda acá ni en GitHub: lo guarda el teléfono y lo manda en cada pedido.
 //    Respuesta: { name, count, photos: [ { url, width, height, caption, by, date }, ... ] }
-//    Los links de las fotos vencen a las pocas horas, por eso se piden pocas cada vez y no se guardan en caché.
+//    En CloudKit los links de Apple vencen a los 15 minutos, así que cada foto apunta a este mismo worker
+//    (?icloud=TOKEN&kind=ck&img=...&m=...), que pide un link nuevo en el momento y devuelve la imagen.
 
 const FEEDS = [
   { source: 'CiberCuba', url: 'https://www.cibercuba.com/rss.xml' },
@@ -35,10 +38,13 @@ export default {
     if (params.has('icloud')) {
       const headers = { ...cors, 'Cache-Control': 'no-store' };
       const token = params.get('icloud') || '';
-      if (!/^[A-Za-z0-9]{10,40}$/.test(token)) return new Response(JSON.stringify({ error: 'link no válido' }), { status: 400, headers });
+      if (!/^[A-Za-z0-9_-]{10,60}$/.test(token)) return new Response(JSON.stringify({ error: 'link no válido' }), { status: 400, headers });
+      const kind = params.get('kind') || (/^[AB][0-9A-Za-z]{14}$/.test(token) ? 'ss' : 'ck');
       const n = Math.min(20, Math.max(1, parseInt(params.get('n'), 10) || 8));
       try {
-        return new Response(JSON.stringify(await icloudPhotos(token, n)), { headers });
+        if (kind === 'ck' && params.has('img')) return await ckImage(token, params.get('img'), params.get('m') || '');
+        const data = kind === 'ck' ? await ckPhotos(token, n, request.url) : await icloudPhotos(token, n);
+        return new Response(JSON.stringify(data), { headers });
       } catch (e) {
         return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers });
       }
@@ -63,7 +69,113 @@ export default {
   }
 };
 
-/* ---------- Fotos de un álbum compartido de iCloud ----------
+/* ---------- Álbumes compartidos nuevos (CloudKit) ----------
+   API no documentada que usa la página pública del álbum en photos.icloud.com (la misma que leen
+   github.com/DeltaEchoFour/ha-icloud-shared-album y github.com/dmellok/tesserae-widget-apple-album):
+   records/resolve da un permiso anónimo de 20 min, records/query lista las fotos y records/lookup da links nuevos. */
+const CK_DB = '/database/1/com.apple.photos.cloud/production/';
+const CK_HEADERS = { 'Origin': 'https://www.icloud.com', 'Referer': 'https://www.icloud.com/',
+  'Content-Type': 'text/plain', 'Accept': 'application/json', 'User-Agent': UA };
+// Versiones de cada foto en orden de preferencia: la del CPLAsset trae las ediciones (recortes); la "Med" es un JPEG de ~2000 px.
+// Algunas "JPEGFull" y los originales pueden ser HEIC, que Chrome en Android no muestra: solo se aceptan JPEG y PNG.
+const CK_RENDITIONS = [['asset', 'resJPEGMed'], ['asset', 'resJPEGFull'], ['master', 'resJPEGMed'], ['master', 'resOriginal'],
+  ['asset', 'resJPEGThumb'], ['master', 'resJPEGThumb']];
+const CK_IMAGE_TYPES = ['public.jpeg', 'public.png'];
+const ckv = (rec, k) => { const f = rec && rec.fields && rec.fields[k]; return f ? f.value : undefined; };
+
+async function ckAccess(token) {
+  const r = await fetch(`https://ckdatabasews.icloud.com${CK_DB}public/records/resolve?ckjsBuildVersion=2626&shortGUID=${token}`,
+    { method: 'POST', headers: CK_HEADERS, body: JSON.stringify({ shortGUIDs: [{ value: token }] }) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'álbum no encontrado' : 'iCloud respondió ' + r.status);
+  const res = ((await r.json()).results || [])[0];
+  if (!res || !res.zoneID) throw new Error('álbum no encontrado');
+  const a = res.anonymousPublicAccess || {};
+  const partition = String(a.databasePartition || '').replace(/\/$/, '');
+  if (!a.token || !/^https:\/\/[a-z0-9-]+\.icloud\.com(:443)?$/i.test(partition)) throw new Error('el álbum no tiene el link público activado');
+  const title = ckv(res.share, 'cloudkit.title');
+  return { zone: res.zoneID, partition, auth: a.token, title: typeof title === 'string' ? title.trim() : '' };
+}
+async function ckCall(token, access, op, body) {
+  const q = new URLSearchParams({ remapEnums: 'true', sharing_url_key: token, publicAccessAuthToken: access.auth });
+  const r = await fetch(`${access.partition}${CK_DB}shared/${op}?${q}`,
+    { method: 'POST', headers: CK_HEADERS, body: JSON.stringify({ ...body, zoneID: access.zone }) });
+  if (!r.ok) throw new Error(`iCloud respondió ${r.status} (${op})`);
+  return r.json();
+}
+function ckRendition(asset, master) {
+  for (const [on, prefix] of CK_RENDITIONS) {
+    const rec = on === 'asset' ? asset : master;
+    const res = ckv(rec, prefix + 'Res');
+    if (!res || !res.downloadURL) continue;
+    const type = ckv(rec, prefix + 'FileType');
+    if (type ? !CK_IMAGE_TYPES.includes(type) : prefix === 'resOriginal') continue;
+    let w = +ckv(rec, prefix + 'Width') || 0, h = +ckv(rec, prefix + 'Height') || 0;
+    if (prefix === 'resOriginal' && (+ckv(master, 'originalOrientation') || 1) >= 5) [w, h] = [h, w];   // el original guarda la rotación aparte
+    return { url: String(res.downloadURL).replace('${f}', 'photo.jpg'), width: w, height: h };
+  }
+  return null;
+}
+const isCkVideo = master => /movie|video|mpeg-4|3gpp|avi/i.test(String(ckv(master, 'itemType') || ''));
+function decodeB64(s) {
+  try { return new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))).trim(); } catch (e) { return ''; }
+}
+
+async function ckPhotos(token, n, selfUrl) {
+  const access = await ckAccess(token);
+  const records = [];
+  let marker = null;
+  for (let page = 0; page < 25; page++) {   // 200 registros por página (cada foto son 2: CPLAsset + CPLMaster)
+    const d = await ckCall(token, access, 'records/query', { query: { recordType: 'CPLAssetAndMasterByAssetDateWithoutHiddenOrDeleted' },
+      resultsLimit: 200, ...(marker ? { continuationMarker: marker } : {}) });
+    records.push(...(d.records || []));
+    marker = d.continuationMarker;
+    if (!marker || !(d.records || []).length) break;
+  }
+  const masters = {};
+  for (const r of records) if (r.recordType === 'CPLMaster') masters[r.recordName] = r;
+  const photos = [];
+  for (const a of records) {
+    if (a.recordType !== 'CPLAsset') continue;
+    const ref = ckv(a, 'masterRef'), master = ref && masters[ref.recordName];
+    if (!master || isCkVideo(master)) continue;
+    const rend = ckRendition(a, master);
+    if (!rend) continue;
+    const ms = ckv(a, 'assetDate') || ckv(master, 'originalCreationDate');
+    photos.push({ asset: a.recordName, master: master.recordName, width: rend.width, height: rend.height,
+      caption: ckv(a, 'captionEnc') ? decodeB64(ckv(a, 'captionEnc')) : '', date: ms ? new Date(+ms).toISOString() : '' });
+  }
+  for (let i = photos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [photos[i], photos[j]] = [photos[j], photos[i]]; }
+  const self = new URL(selfUrl);
+  return {
+    name: access.title,
+    count: photos.length,
+    photos: photos.slice(0, n).map(p => {
+      const u = new URL(self.origin + self.pathname);
+      u.search = new URLSearchParams({ icloud: token, kind: 'ck', img: p.asset, m: p.master }).toString();
+      return { url: u.toString(), width: p.width, height: p.height, caption: p.caption, by: '', date: p.date };
+    })
+  };
+}
+
+// Una foto: link nuevo de Apple (vale 15 min) y se devuelve la imagen; el teléfono la guarda en su caché un día
+async function ckImage(token, assetName, masterName) {
+  const okName = s => /^[A-Za-z0-9+\/=_-]{1,120}$/.test(s) && !s.includes('//');   // UUID o base64, como los da Apple
+  if (!okName(assetName) || (masterName && !okName(masterName))) return new Response('foto no válida', { status: 400, headers: { 'Access-Control-Allow-Origin': '*' } });
+  const access = await ckAccess(token);
+  const d = await ckCall(token, access, 'records/lookup', { records: [assetName, masterName].filter(Boolean).map(recordName => ({ recordName })) });
+  const found = {};
+  for (const r of d.records || []) if (r && !r.serverErrorCode) found[r.recordName] = r;
+  const rend = ckRendition(found[assetName], found[masterName]);
+  if (!rend) return new Response('la foto ya no está en el álbum', { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
+  if (!/^https:\/\/[a-z0-9-]+\.icloud-content\.com\//i.test(rend.url)) throw new Error('link de imagen inesperado');
+  const img = await fetch(rend.url, { headers: { 'User-Agent': UA } });
+  if (!img.ok) throw new Error('iCloud respondió ' + img.status + ' al bajar la foto');
+  const type = img.headers.get('Content-Type') || '';
+  return new Response(img.body, { headers: { 'Content-Type': type.startsWith('image/') ? type : 'image/jpeg',
+    'Cache-Control': 'private, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
+}
+
+/* ---------- Álbumes compartidos viejos (sharedstreams) ----------
    API no documentada que usa la página pública del álbum (la misma que usa github.com/ghostops/ICloud-Shared-Album) */
 const ICLOUD_HEADERS = { 'Origin': 'https://www.icloud.com', 'Referer': 'https://www.icloud.com/sharedalbum/',
   'Content-Type': 'text/plain', 'Accept': '*/*', 'User-Agent': UA };
