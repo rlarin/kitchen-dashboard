@@ -13,7 +13,8 @@ Una página web que convierte un teléfono o una tablet vieja en una pantalla pa
 - Porcentaje de batería (Android).
 - Tres temas, oscuro, **cielo** y **LCD**, o automático según el sol. El tema cielo es un degradado que sigue la hora del día (amanecer, día, atardecer, noche con estrellas) y el clima actual (nubes, lluvia, nieve, niebla, tormenta). El tema LCD imita la pantalla de un reloj digital.
 - **Standby:** tras unos minutos sin uso, fotos a pantalla completa (fotos del día de Bing, cuadros de museos en dominio público o un álbum compartido de iCloud) con hora y clima.
-- **Modo noche:** de noche el standby es un reloj tenue.
+- **Modo noche:** de noche el standby es un reloj tenue. De madrugada deja que el sistema apague la pantalla.
+- **Ahorro de batería:** sin cargador, la lluvia animada es más liviana y las fotos del standby cambian menos seguido. Bajo el standby no corre nada que no se vea.
 - **Idiomas:** español, inglés y neerlandés. Toma el idioma del dispositivo y se puede cambiar en el menú.
 
 ## Archivos
@@ -46,7 +47,7 @@ Los medios no dejan leer su RSS directo desde el navegador, por eso hace falta e
 5. Copiá la URL del worker (algo como `https://dashboard-cocina.TU-CUENTA.workers.dev`).
 6. En `index.html`, dentro de `CONFIG`, poné esa URL en `NEWS_URL` y en `NEWS_LABEL` la etiqueta que va antes del nombre del medio (por ejemplo `'Mundo'` o `'Deportes'`).
 
-Las noticias se actualizan cada 15 minutos y rotan cada 30 segundos. Tocar una noticia la abre en el navegador.
+Las noticias se actualizan cada 15 minutos y rotan cada 30 segundos mientras se ve el dashboard (bajo el standby no se piden ni rotan). Tocar una noticia la abre en el navegador.
 
 Cada vez que cambies `worker.js` tenés que volver a pegarlo en Cloudflare y darle **Deploy**: GitHub Pages no lo publica.
 
@@ -90,7 +91,9 @@ Cómo se ven: se usa la versión editada de cada foto, así que si la recortás 
 
 Ajustes recomendados:
 
-- **Pantalla siempre encendida:** la página le pide al sistema que no apague la pantalla. Como respaldo, en Android podés activar *Opciones de desarrollador > Mantener pantalla activa* (funciona mientras carga).
+- **Pantalla siempre encendida:** la página le pide al sistema que no apague la pantalla, salvo en el horario de `SCREEN_OFF_START` a `SCREEN_OFF_END`.
+- **Pantalla apagada de madrugada:** para que se apague rápido, poné el tiempo de espera de la pantalla del sistema en 30 segundos o 1 minuto (en Android, *Ajustes > Pantalla > Suspender*; durante el día la página la mantiene encendida igual). Dejá desactivada *Opciones de desarrollador > Mantener pantalla activa*: con el cargador puesto no la dejaría apagarse. Si el bloqueo de pantalla es *Ninguno*, el botón de encendido vuelve directo al dashboard.
+- **Brillo:** es lo que más gasta y la página no lo puede cambiar. Ponelo bajo y en manual. En pantallas LCD los temas oscuros no ahorran (la luz de fondo queda igual); en OLED, sí.
 - **Batería:** si queda siempre enchufado, un enchufe inteligente con ciclos de carga (por ejemplo 2 h sí, 4 h no) cuida la batería.
 
 ## 5. Configuración
@@ -107,8 +110,10 @@ Todo está en el bloque `CONFIG` al principio del `<script>` de `index.html`:
 | `NEWS_LABEL` | Etiqueta antes del nombre del medio | `'Cuba'` |
 | `NEWS_ROTATE_SECONDS` | Cada cuánto rota la noticia | 30 |
 | `IDLE_MINUTES` | Minutos sin tocar para entrar en standby | 2 |
-| `ART_ROTATE_MINUTES` | Cada cuánto cambia la imagen del standby | 5 |
+| `ART_ROTATE_MINUTES` | Cada cuánto cambia la imagen del standby (sin cargador, 3 veces menos seguido) | 5 |
 | `NIGHT_START_HOUR`, `NIGHT_END_HOUR` | Horario del modo noche | 23 a 7 |
+| `SCREEN_OFF_START`, `SCREEN_OFF_END` | Horario (`'HH:MM'`) en que el standby deja que el sistema apague la pantalla. `''` = nunca | `'00:00'` a `'06:30'` |
+| `ECO_ON_BATTERY` | Ahorro de batería sin cargador (solo Android informa la batería) | `true` |
 | `ALARM` | Texto de la alarma a mostrar, por ejemplo `'07:00'` | vacío (oculto) |
 | `APPS` | Links que abren cada app en Android (links `intent://` de Chrome) | YouTube y Claude |
 | `APPS_IOS` | Links que abren cada app en iPhone/iPad | YouTube y claude.ai |
@@ -124,12 +129,14 @@ Arriba a la derecha hay dos botones: el de **standby** lo activa al instante, y 
 
 - **Standby:** a los `IDLE_MINUTES` minutos sin tocar (o con el botón de standby) aparece una foto o un cuadro a pantalla completa con hora, fecha y clima. Las fotos de Bing (16:9) llenan toda la pantalla; los cuadros se muestran enteros, con un fondo difuminado a los lados. Tocás y vuelve el dashboard.
 - **Otras apps:** mientras YouTube (u otra app) está abierta, el dashboard queda en segundo plano y el contador se pausa. Al volver arranca de cero, así que el standby nunca tapa un video.
-- **Tema cielo:** el degradado sigue la salida y la puesta del sol en tu ubicación, con un resplandor de sol que sale, sube y se pone. Con nubes el cielo se apaga hacia un gris y pasan nubes; con nieve o niebla se ven copos o bancos de niebla; con tormenta, relámpagos. La lluvia se dibuja gota por gota: las cercanas son más largas, rápidas y claras, el viento real las inclina, salpican sobre el borde de las tarjetas y en el vidrio aparecen gotas que se juntan y escurren. La cantidad de gotas sigue los milímetros previstos para los próximos 15 minutos. La lluvia corre a 30 cuadros por segundo; si el dispositivo no llega, baja sola la resolución (y después la cantidad de gotas) y lo recuerda, y en cada carga de la página prueba un nivel más arriba. Las animaciones no corren bajo el standby ni con el tema oscuro. Si el dispositivo tiene activado *Quitar animaciones* en accesibilidad, el clima se muestra quieto.
+- **Tema cielo:** el degradado sigue la salida y la puesta del sol en tu ubicación, con un resplandor de sol que sale, sube y se pone. Con nubes el cielo se apaga hacia un gris y pasan nubes; con nieve o niebla se ven copos o bancos de niebla; con tormenta, relámpagos. La lluvia se dibuja gota por gota: las cercanas son más largas, rápidas y claras, el viento real las inclina, salpican sobre el borde de las tarjetas y en el vidrio aparecen gotas que se juntan y escurren. La cantidad de gotas sigue los milímetros previstos para los próximos 15 minutos. La lluvia corre a 30 cuadros por segundo (20 y a menor resolución sin cargador); si el dispositivo no llega, baja sola la resolución (y después la cantidad de gotas) y lo recuerda, y en cada carga de la página prueba un nivel más arriba. Las animaciones no corren bajo el standby ni con el tema oscuro. Si el dispositivo tiene activado *Quitar animaciones* en accesibilidad, el clima se muestra quieto.
 - **Tema LCD:** dígitos de 7 segmentos con los segmentos apagados apenas visibles, segundos y dos puntos que parpadean, íconos pixelados y textos en matriz de puntos. Entre la salida y la puesta del sol es un LCD gris verdoso; de noche pasa a pantalla negativa, con segmentos verdes sobre negro.
 - **Tema automático:** cielo entre la salida y la puesta del sol, oscuro el resto.
+- **Pantalla apagada de madrugada:** si el standby está activo entre `SCREEN_OFF_START` y `SCREEN_OFF_END`, se muestra el modo noche y la página deja de pedir la pantalla encendida, así que el sistema la apaga con su tiempo de espera. Se enciende con el botón de encendido: aparece el dashboard y, tras `IDLE_MINUTES` sin tocarlo, se vuelve a apagar.
+- **Ahorro de batería:** sin cargador la lluvia baja a 20 cuadros por segundo y a menor resolución, y las fotos del standby cambian 3 veces menos seguido. Al enchufarlo vuelve todo como antes. Siempre, con o sin cargador: bajo el standby el reloj se actualiza una vez por minuto, las noticias no rotan ni se piden y el clima se pide cada 30 minutos (cada hora en el modo noche); con la pantalla apagada no se pide nada, y al volver se pone al día.
 - **Sin internet:** muestra los últimos datos que tenía guardados.
 - **Batería:** el porcentaje se ve arriba a la derecha del dashboard, arriba a la izquierda en el standby y junto a la fecha en el modo noche. Muestra un rayo mientras carga y se pone rojo por debajo del 20%.
-- **Recarga diaria:** a la hora de `RELOAD_HOUR` la página se recarga sola para mantenerse fresca (y de paso baja la última versión).
+- **Recarga diaria:** a la hora de `RELOAD_HOUR` la página se recarga sola para mantenerse fresca (y de paso baja la última versión). Si a esa hora la pantalla está apagada, se recarga la primera vez que se enciende.
 
 ## Probar sin esperar
 
@@ -143,10 +150,12 @@ Con `?demo` la página usa datos de ejemplo y se le pueden agregar parámetros:
 | `wx` | Simula el clima en el tema cielo: `clear`, `partly`, `cloudy`, `fog`, `drizzle`, `rain`, `heavy`, `snow` o `storm` | `?demo&theme=sky&wx=snow` |
 | `standby` | Muestra el standby (`standby=night` para el modo noche) | `?demo&standby` |
 | `menu` | Abre el menú de opciones | `?demo&menu` |
+| `eco` | Simula que no está cargando (ahorro de batería) | `?demo&theme=sky&wx=rain&eco` |
 
 ## Limitaciones conocidas
 
 - **Alarmas:** una página web no puede leer las alarmas del dispositivo. Por eso `ALARM` es un texto fijo.
+- **Encender la pantalla:** una página web puede dejar que la pantalla se apague, pero no encenderla. A la hora de `SCREEN_OFF_END` sigue apagada hasta que toques el botón de encendido.
 - **Reinicio:** la app no se abre sola después de reiniciar el dispositivo. Para eso hace falta un navegador kiosco como Fully Kiosk Browser (con licencia).
 - **Batería en iPhone/iPad:** iOS no deja que las páginas web lean la batería, así que ahí el indicador no aparece.
 - **Apps:** si la app no está instalada, el link abre la versión web en el navegador.
