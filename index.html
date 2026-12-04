@@ -453,6 +453,9 @@ const CONFIG = {
   ART_ROTATE_MINUTES: 5,    // cada cuánto cambia el cuadro
   NIGHT_START_HOUR: 23,     // desde esta hora el standby es el modo noche
   NIGHT_END_HOUR: 7,        // hasta esta hora
+  SCREEN_OFF_START: '00:00', // en este horario el standby deja que el sistema apague la pantalla ('' = nunca)
+  SCREEN_OFF_END: '06:30',   // se vuelve a encender con el botón de encendido
+  ECO_ON_BATTERY: true,     // sin cargador: lluvia más liviana y fotos del standby menos seguido (solo Android informa la batería)
 
   // Alarma a mostrar (la página no puede leer las alarmas del teléfono). Ej: '07:00'. Vacío = oculto.
   ALARM: '',
@@ -624,7 +627,7 @@ function tick() {
   $$('[data-ind="alarm"]').forEach(el => el.classList.toggle('on', !!CONFIG.ALARM));
   setSeg('hh', hh); setSeg('mm', mm); setSeg('colon', ':');
   const minute = now.getHours() * 60 + now.getMinutes();
-  if (minute !== skyMinute) { skyMinute = minute; updateSky(); }
+  if (minute !== skyMinute) { skyMinute = minute; updateSky(); refreshData(); }
   applyTheme();
   if (document.body.classList.contains('lcd')) {
     const sec = now.getSeconds();
@@ -632,7 +635,31 @@ function tick() {
     $$('.lcd-colon').forEach(el => el.classList.toggle('off', sec % 2 === 1));
   }
   checkStandbyMode();
-  if (now.getHours() === CONFIG.RELOAD_HOUR && now.getMinutes() === 0 && now.getSeconds() < 2 && !DEMO) location.reload();
+  if (!DEMO && !document.hidden && reloadDue()) location.reload();
+}
+/* Cada segundo con el dashboard a la vista; tapado por el standby o el modo noche alcanza con una vez por minuto */
+let tickTimer = 0;
+function scheduleTick() {
+  clearTimeout(tickTimer);
+  const ms = Date.now(), wait = standbyOn ? 60000 - ms % 60000 : 1000 - ms % 1000;
+  tickTimer = setTimeout(() => { tick(); scheduleTick(); }, wait + 30);
+}
+/* Recarga diaria: la primera vez que la página está a la vista después de RELOAD_HOUR (a esa hora la pantalla
+   puede estar apagada y el teléfono no corre la página) */
+const bootAt = Date.now();
+function reloadDue() {
+  const due = new Date(); due.setHours(CONFIG.RELOAD_HOUR, 0, 0, 0);
+  if (due > Date.now()) due.setDate(due.getDate() - 1);
+  return bootAt < due.getTime();
+}
+/* Clima y noticias: cada 15 min con el dashboard a la vista. En standby el clima cada 30 y las noticias no (no se ven);
+   en modo noche el clima cada hora; con la pantalla apagada o la página en segundo plano, nada. Al volver se pone al día. */
+let weatherAt = 0, newsAt = 0;
+function refreshData() {
+  if (document.hidden) return;
+  const now = Date.now(), wxEvery = $('#night').classList.contains('show') ? 60 : standbyOn ? 30 : 15;
+  if (now - weatherAt >= wxEvery * 60000) { weatherAt = now; loadWeather(); }
+  if (!standbyOn && now - newsAt >= 15 * 60000) { newsAt = now; loadNews(); }
 }
 
 /* ---------- Íconos del tiempo ---------- */
@@ -847,7 +874,7 @@ function renderNews() {
 let newsTimer = null, newsBusy = false;
 function scheduleNews() {
   clearInterval(newsTimer);
-  newsTimer = setInterval(() => goNews(1), CONFIG.NEWS_ROTATE_SECONDS * 1000);
+  newsTimer = setInterval(() => { if (!standbyOn && !document.hidden) goNews(1); }, CONFIG.NEWS_ROTATE_SECONDS * 1000);   // tapadas por el standby no rotan
 }
 function goNews(dir) {
   const n = state.news.length;
@@ -1020,7 +1047,9 @@ function updateSky() {
    2. Salpicaduras: las gotas cercanas que pegan en el borde de arriba de las tarjetas o en el piso.
    3. Gotas en el vidrio: aparecen, se juntan, y las grandes escurren a tirones dejando un rastro.
    Corre a 30 cuadros por segundo y solo mientras llueve, con el tema cielo a la vista. Si el teléfono no llega a 30,
-   baja sola la resolución (y después la cantidad de gotas) y se acuerda para la próxima vez. */
+   baja sola la resolución (y después la cantidad de gotas) y se acuerda para la próxima vez.
+   Ahorro (sin cargador): 20 cuadros por segundo, resolución 1.5 como máximo y trazos más largos para que no se vea a saltos;
+   lo que baje en ese modo no se guarda, y al enchufarlo vuelve a la calidad de antes. */
 function RainFX(canvas) {
   const W = 760, H = 360, ctx = canvas.getContext('2d');
   const RES_STEPS = [3, 2, 1.5, 1];
@@ -1030,7 +1059,8 @@ function RainFX(canvas) {
   let res0 = store.get('rainRes', 3), cut0 = store.get('rainCut', 1);
   if (cut0 < 1) cut0 = Math.min(1, cut0 + 0.25);
   else res0 = RES_STEPS[Math.max(0, RES_STEPS.indexOf(res0) - 1)] || 3;
-  const o = { intensity: 'rain', amount: 0.75, factor: 1, glassAmount: 1, wind: 18, fps: 30, night: false, res: Math.min(res0, native()), cut: cut0 };
+  const o = { intensity: 'rain', amount: 0.75, factor: 1, glassAmount: 1, wind: 18, fps: 30, night: false, res: Math.min(res0, native()), cut: cut0, eco: false };
+  let full = null;                  // resolución y cantidad de gotas de antes de entrar en ahorro
   const PRESET = {                 // gotas en pantalla, velocidad, largo del trazo, ancho, gotas nuevas en el vidrio por segundo y máximo
     drizzle: { n: 140, speed: 0.55, len: 0.55, width: 0.8,  glassRate: 7, glassMax: 70, big: 0.15 },
     rain:    { n: 150, speed: 1,    len: 1,    width: 1,    glassRate: 4, glassMax: 45, big: 0.5 },
@@ -1050,7 +1080,7 @@ function RainFX(canvas) {
     d.z = z;
     d.vy = (480 + 680 * z) * p.speed * rand(0.9, 1.1);
     d.vx = d.vy * slant();
-    d.len = d.vy * 0.03 * p.len;                                     // largo del trazo = lo que recorre en ~1/33 s
+    d.len = d.vy * (o.eco ? 0.05 : 0.03) * p.len;                    // largo del trazo = lo que recorre en ~1 cuadro
     d.y = anywhere ? rand(-d.len, H) : rand(-H * 0.25, -d.len);
     d.x = rand(-d.vx * (H / d.vy), W);                              // con viento nacen más a la izquierda
     return d;
@@ -1161,8 +1191,8 @@ function RainFX(canvas) {
   }
   function degrade() {                                               // el teléfono no llega: menos resolución, después menos gotas
     const i = RES_STEPS.indexOf(o.res);
-    if (i >= 0 && i < RES_STEPS.length - 1) { o.res = RES_STEPS[i + 1]; store.set('rainRes', o.res); resize(); }
-    else if (o.cut > 0.5) { o.cut = Math.round((o.cut - 0.25) * 100) / 100; store.set('rainCut', o.cut); setDropCount(); }
+    if (i >= 0 && i < RES_STEPS.length - 1) { o.res = RES_STEPS[i + 1]; if (!o.eco) store.set('rainRes', o.res); resize(); }
+    else if (o.cut > 0.5) { o.cut = Math.round((o.cut - 0.25) * 100) / 100; if (!o.eco) store.set('rainCut', o.cut); setDropCount(); }
   }
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -1184,6 +1214,15 @@ function RainFX(canvas) {
       setDropCount();
     },
     surfaces(list) { surfaces = list; },
+    eco(on) {
+      if (on === o.eco) return;
+      if (on) { full = { res: o.res, cut: o.cut }; o.res = Math.min(o.res, 1.5); }
+      else if (full) { o.res = Math.min(full.res, native()); o.cut = full.cut; }
+      o.eco = on; o.fps = on ? 20 : 30;
+      stats.warm = 0; stats.slow = 0;
+      drops = []; resize(); setDropCount();
+      if (running && still) { step(0); draw(); }                      // cambiar el tamaño borra el cuadro quieto
+    },
     get running() { return running; },
     start() {
       if (running) return;
@@ -1265,6 +1304,14 @@ function isNight() {
   return CONFIG.NIGHT_START_HOUR > CONFIG.NIGHT_END_HOUR
     ? (h >= CONFIG.NIGHT_START_HOUR || h < CONFIG.NIGHT_END_HOUR)
     : (h >= CONFIG.NIGHT_START_HOUR && h < CONFIG.NIGHT_END_HOUR);
+}
+/* Horario de pantalla apagada ('HH:MM' a 'HH:MM', puede cruzar la medianoche) */
+function screenOffTime() {
+  const a = CONFIG.SCREEN_OFF_START, b = CONFIG.SCREEN_OFF_END;
+  if (!a || !b) return false;
+  const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + (m || 0); };
+  const d = clockNow(), now = d.getHours() * 60 + d.getMinutes(), from = hm(a), to = hm(b);
+  return from > to ? (now >= from || now < to) : (now >= from && now < to);
 }
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => a.sort(() => Math.random() - 0.5);
@@ -1446,20 +1493,22 @@ function enterStandby() {
 }
 function checkStandbyMode(force) {
   if (!standbyOn) return;
-  const night = isNight();
-  const wantNight = night, isNightShown = $('#night').classList.contains('show');
+  const off = screenOffTime();
+  if (off) releaseWakeLock();                     // de madrugada el sistema apaga la pantalla con su tiempo de espera
+  const wantNight = isNight() || off, isNightShown = $('#night').classList.contains('show');
   if (!force && wantNight === isNightShown && ($('#standby').classList.contains('show') || isNightShown)) return;
   $('#night').classList.toggle('show', wantNight);
   $('#standby').classList.toggle('show', !wantNight);
   document.body.classList.add('covered'); syncRain();
   clearInterval(artTimer);
-  if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * 60000); }
+  if (!wantNight) { nextArt(); artTimer = setInterval(nextArt, CONFIG.ART_ROTATE_MINUTES * (eco ? 3 : 1) * 60000); }   // sin cargador, 3 veces menos seguido
 }
 function exitStandby() {
   standbyOn = false; clearInterval(artTimer);
   $('#standby').classList.remove('show'); $('#night').classList.remove('show');
   document.body.classList.remove('covered'); syncRain();
-  resetIdle();
+  resetIdle(); requestWakeLock();
+  tick(); scheduleTick(); refreshData();          // vuelve el reloj por segundo y se pone al día con clima y noticias
 }
 function resetIdle() {
   clearTimeout(idleTimer);
@@ -1471,7 +1520,7 @@ document.addEventListener('pointerdown', () => { if (!standbyOn) resetIdle(); },
 /* Si se abre YouTube u otra app, la página queda oculta: se pausa todo y al volver arranca de cero */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(idleTimer); clearInterval(artTimer); syncRain(); }
-  else { exitStandby(); requestWakeLock(); loadWeather(); }
+  else exitStandby();
 });
 
 /* ---------- Batería: dashboard, standby y modo noche ----------
@@ -1488,22 +1537,38 @@ function renderBattery(level, charging) {
   setK('battPct', Math.round(level * 100) + '%');
   showK('batt', true);
 }
+/* Ahorro: sin cargador la lluvia es más liviana y las fotos del standby cambian menos seguido */
+let eco = false;
+function setEco(on) {
+  eco = !!on && CONFIG.ECO_ON_BATTERY;
+  rainFX.eco(eco);
+}
 async function initBattery() {
-  if (DEMO) return renderBattery(0.76, true);
+  if (DEMO) { const plugged = !new URLSearchParams(location.search).has('eco'); renderBattery(plugged ? 0.76 : 0.42, plugged); return setEco(!plugged); }
   if (!('getBattery' in navigator)) return;
   try {
     const b = await navigator.getBattery();
-    const update = () => renderBattery(b.level, b.charging);
+    const update = () => { renderBattery(b.level, b.charging); setEco(!b.charging); };
     update();
     b.addEventListener('levelchange', update);
     b.addEventListener('chargingchange', update);
   } catch (e) {}
 }
 
-/* ---------- Pantalla siempre encendida (Wake Lock) ---------- */
-let wakeLock = null;
+/* ---------- Pantalla siempre encendida (Wake Lock), salvo en el standby del horario de pantalla apagada ----------
+   Uno solo a la vez: si se pidiera otro, el anterior quedaría sin poder soltarse y la pantalla nunca se apagaría. */
+let wakeLock = null, wakeAsking = false;
+const screenMaySleep = () => standbyOn && screenOffTime();
 async function requestWakeLock() {
-  try { if ('wakeLock' in navigator && !document.hidden) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  if (!('wakeLock' in navigator) || document.hidden || screenMaySleep() || wakeAsking || (wakeLock && !wakeLock.released)) return;
+  wakeAsking = true;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  wakeAsking = false;
+  if (screenMaySleep()) releaseWakeLock();        // entró en el standby de madrugada mientras se pedía
+}
+function releaseWakeLock() {
+  if (wakeLock && !wakeLock.released) wakeLock.release().catch(() => {});
+  wakeLock = null;
 }
 document.addEventListener('pointerdown', () => { if (!wakeLock || wakeLock.released) requestWakeLock(); }, { once: false, passive: true });
 
@@ -1530,9 +1595,7 @@ if (DEMO) {
 /* ---------- Arranque ---------- */
 $$('[data-pixicon]').forEach(el => { el.innerHTML = pixSVG(el.dataset.pixicon, +el.dataset.size); });
 applyLang();
-setInterval(tick, 1000);
-loadWeather(); setInterval(loadWeather, 15 * 60000);
-loadNews(); setInterval(loadNews, 15 * 60000);
+scheduleTick();                                   // applyLang ya hizo el primer tick, que pidió clima y noticias
 if (!DEMO) fillArtPool();
 resetIdle(); requestWakeLock(); initBattery();
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
